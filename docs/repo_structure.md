@@ -27,7 +27,7 @@ qtft-lammps/
 ├── 01_simulate_hek.ipynb     set parameters, build, run, monitor, sweeps, benchmark (HEK293T optoCRAC cycle)
 ├── 02_simulate_neurons.ipynb the same for one spontaneous calcium event in neurons
 ├── 03_animation.ipynb        video and stills of one replica
-├── 04_analysis.ipynb         ensemble statistics, report, FIB-SEM comparison, comparison of runs, sweeps, FIB-SEM and SEM export
+├── 04_analysis.ipynb         ensemble statistics, report, FIB-SEM comparison, comparison of runs, sweeps, EM export
 ├── qtft/                     the Python package (all code; modules: see the README)
 ├── template.lmp              LAMMPS input template: model structure with {{placeholders}}, no numbers
 ├── job_template.slurm        Slurm job script template for runs on LRZ
@@ -65,11 +65,9 @@ runs/
 │       ├── rep_01/ … rep_NN/        one folder per replica
 │       │   ├── in.lammps, status, pid, lammps.out
 │       │   ├── log.lammps, traj.dump, bonds.dump, rdf.dat, coord_qt.hist, coord_ft.hist, final.data
-│       │   ├── fibsem/              only after the FIB-SEM export
-│       │   ├── sem/                 only after the SEM export
+│       │   ├── em_export/           only after the EM export
 │       │   └── animation/           only after animate()
-│       ├── fibsem/                  only after fibsem_export_run(): all replicas pooled
-│       ├── sem/                     only after sem_export_run(): all replicas pooled
+│       ├── em_export/               only after em_export_run(): all replicas pooled
 │       └── analysis/                only after the analysis
 │           ├── *.csv, *.json, ensemble_series.npz, summary_table.tex, report.pdf
 │           └── figures/
@@ -209,8 +207,8 @@ cancelled one to `stopped`. `stop()` fetches the status files first and never ov
 
 `start()` runs only the replicas that are not `done` (built, failed or stopped; on LRZ only their array tasks).
 For an LRZ run it first checks `job.slurm` and the connection, so a failing submission changes nothing. Then it
-removes their old outputs (logs, dumps, `rdf.dat`, histograms, `final.data`, `pid`, `fibsem/`, `sem/`,
-`animation/`; on LRZ as well), the files in the run's `analysis/` folder and the pooled `<run>/fibsem/` and `<run>/sem/`,
+removes their old outputs (logs, dumps, `rdf.dat`, histograms, `final.data`, `pid`, `em_export/`,
+`animation/`; on LRZ as well), the files in the run's `analysis/` folder and the pooled `<run>/em_export/`,
 which were computed from them; `analysis/figures/` stays until the next `make_report()`. To repeat a whole
 run, build it again with `build_run(p, overwrite=True)`.
 
@@ -528,69 +526,52 @@ empty), the agglomerates at the end of the influx (`agglomerates_influx_end.csv`
 
 ## 7. Other outputs
 
-### FIB-SEM export `fibsem/`
+### EM export `em_export/`
 
-Only after `fibsem_export_run(run_dir)` (analysis, section 7; independent of the SEM export): the frame at the end of the influx (the last
-`traj.dump` frame at or before it, the run end without an influx; the same frame as for `fibsem_comparison`) in
-the schema of the FIB-SEM segmentation pipeline. Every replica is exported to `rep_XX/fibsem/`, and all replicas
-pooled to `<run>/fibsem/`. `fibsem_export(rep_dir)` exports a single replica, also an unfinished one, for checking.
+Only after `em_export_run(run_dir)` (analysis, section 7): the frame at the end of the influx (the last `traj.dump`
+frame at or before it, the run end without an influx; the same frame as for `fibsem_comparison`) for the comparison
+with electron microscopy in the package qtft-EMcomparison (3D FIB-SEM and virtual 2D SEM sections). Every replica
+is exported to `rep_XX/em_export/`, and all replicas pooled to `<run>/em_export/`. `em_export(rep_dir)` exports a
+single replica, also an unfinished one, for checking.
 
-Frame, checks and clusters come from `qtft/export.py`, shared with the SEM export (below).
-Only encapsulins are exported; ferritin still connects the clusters. Clusters are the connected components of
-the bond graph, numbered by size within a replica (1 = largest). Positions are read with `qtft.read` and
-unwrapped with `structure.unwrap_clusters` (minimum image along a spanning tree of the bonds; the image flags
-of `traj.dump` are not used). A cluster that spans the box (periodic: wraps around it; walls: touches both
-opposite walls) is `percolating`; its unwrapped shape is not defined.
+Frame, checks and clusters come from `qtft/export.py`. Only encapsulins are exported (ferritin is below EM
+resolution) but ferritin still connects the clusters: clusters are the connected components of the bond graph,
+numbered by size within a replica (1 = largest). Positions are read with `qtft.read` and unwrapped with
+`structure.unwrap_clusters` (minimum image along a spanning tree of the bonds; the image flags of `traj.dump` are
+not used). A cluster that spans the box (periodic: wraps around it; walls: touches both opposite walls) is
+`percolating`; its unwrapped shape is not defined.
 
-Before anything is written, every replica must be `done` and pass all checks, otherwise `ExportError` is
-raised and no file is written:
+Every Qt has two positions, both rounded to 1e-6 nm:
+- **in the box** (`x_nm, y_nm, z_nm`): periodic box: wrapped into [0, L) along every axis (rounded before the
+  final wrap, so no value reads back as L); walls: as dumped (walls at 0 and L). Nothing is shifted, so the
+  clusters keep their arrangement relative to each other (virtual sections, distance-based grouping); a cluster
+  crossing a periodic face appears split at opposite faces.
+- **unwrapped** (`x_unwrapped_nm, y_unwrapped_nm, z_unwrapped_nm`): the cluster in one piece along its bonds, in
+  the box frame, not shifted; it differs from the box position by whole box lengths. With walls equal to the box
+  position.
+
+Before anything is written, every replica must be `done` and pass all checks, otherwise `ExportError` is raised
+and no file is written:
 - `traj.dump` has the columns of `template.lmp`, the particle counts are `n_qt` / `n_ft` with unique IDs;
 - fragment check: the bond-graph clusters equal the LAMMPS fragments (`cluster` column), 1 : 1;
 - bond check: minimum-image bond length ≤ 1.5 × (r_i + r_j) for all but 5 % of the bonds;
 - unwrap check: in non-percolating clusters every unwrapped bond vector equals its minimum image;
+- the box in `traj.dump` equals `Params.box` with its origin at 0, and every box position lies in the box;
 - all replicas at the same step.
 
 | File | Content | Written by |
 |---|---|---|
-| `sim_encapsulin_centroids_clustered.csv` | one row per encapsulin: `label, particle_id, z_nm, y_nm, x_nm, z_vox, y_vox, x_vox, radius_nm, volume_nm3, cluster, is_clustered, cluster_size_particles` (incl. Ft)`, spans` (axes, empty = none)`, percolating, touches_wall, wall_gap_nm`; pooled additionally `replica, label_in_replica, cluster_in_replica`, with `label` and `cluster` run-wide | `fibsem_export_run()`, `fibsem_export()` |
-| `sim_metadata.json` | source run and `source_trajectories` (relative to `runs/`), frame (`frame` in words, `step`, `time_s` since the production start, `influx_end_step`, gap to it), counts (encapsulins, clustered, free, clusters, percolating, touching a wall, largest cluster with and without Ft, size histogram), box, `boundary`, `wall_stiffness`, `wall_leaks`, voxel size, `unwrap_method`, bond, unwrap and fragment checks, `per_replica` (offset, counts, checks), all parameters | `fibsem_export_run()`, `fibsem_export()` |
-| `check_xy.png` | x–y scatter of the encapsulins coloured by cluster (free grey, percolating black), with the box or walls as dashed outline; per replica only | `fibsem_export_run()`, `fibsem_export()` |
+| `qt_positions.csv` | one row per encapsulin: `label, particle_id, x_nm, y_nm, z_nm, x_unwrapped_nm, y_unwrapped_nm, z_unwrapped_nm, radius_nm, cluster` (by size, 1 = largest)`, cluster_size_qt, cluster_size_particles` (incl. Ft)`, is_clustered, spans` (axes, empty = none)`, percolating, touches_wall, wall_gap_nm` (empty in a periodic box); pooled additionally `replica, label_in_replica, cluster_in_replica`, with `label` and `cluster` run-wide | `em_export_run()`, `em_export()` |
+| `metadata.json` | source run and `source_trajectories` (relative to `runs/`), frame (`frame` in words, `step`, `time_s` since the production start, `influx_end_step`, gap to it), `boundary`, `periodic`, `wall_touch_nm`, `wall_stiffness`, `wall_leaks`, box size, origin and volume, `coordinates` (how the positions are given), `unwrap_method`, `position_resolution_nm`, Qt radius and diameter, Qt per replica and per µm³, counts (encapsulins, clustered, free, clusters, percolating, touching a wall, largest cluster with and without Ft, size histogram), `columns` (meaning of every CSV column, worded for a periodic box or walls), `checks` (per replica: wrap — centres wrapped back into the box and how far they were outside —, bond, unwrap and fragment checks), `per_replica` counts and wall leaks, all parameters | `em_export_run()`, `em_export()` |
+| `check_projections.png` | x–y, x–z and y–z projections of the encapsulins in the box (free grey, clusters coloured, percolating black), box or walls dashed; per replica only | `em_export_run()`, `em_export()` |
 
-In a periodic box every replica is shifted so that the lower corner of the bounding box of its encapsulin
-spheres (non-percolating clusters) is at the origin (`per_replica` → `offset_applied_xyz_nm`); this breaks the
-periodicity between clusters. With walls the positions stay in the box frame, with the walls at 0 and the box
-size; `touches_wall` means a particle surface (Qt or Ft) of the cluster within 5 nm of a face (`wall_gap_nm`:
-the smallest gap, empty in a periodic box). `wall_stiffness` holds k of Qt and Ft for harmonic walls;
-`wall_leaks` the spheres sticking out of the box and the largest depth (null in a periodic box).
+With walls, `touches_wall` means a particle surface (Qt or Ft) of the cluster within 5 nm of a face (`wall_gap_nm`:
+the smallest gap). `wall_stiffness` holds k of Qt and Ft for harmonic walls; `wall_leaks` the spheres sticking out
+of the box and the largest depth (null in a periodic box).
 
 `spans` is empty for a cluster that does not span the box, and `wall_gap_nm` in a periodic box. pandas reads
 these empty fields as NaN; read the CSV with `pd.read_csv(path, keep_default_na=False)` to keep `spans` as
 strings (`wall_gap_nm` then too: convert it with `pd.to_numeric`), or use `fillna("")` on `spans`.
-
-### SEM export `sem/`
-
-Only after `sem_export_run(run_dir)` (analysis, section 8; independent of the FIB-SEM export): the same frame,
-the same checks and the same clusters as the FIB-SEM export (all from `qtft/export.py`), for virtual 2D sections
-cut from the simulation box in Colab. The encapsulins keep their **position in the box**: in a periodic box
-wrapped into [0, L) along every axis, with walls as dumped (walls at 0 and L); nothing is unwrapped or shifted.
-The clusters therefore keep their arrangement relative to each other; a cluster crossing a periodic face
-appears split at opposite faces. Positions are rounded to 1e-6 nm before the final wrap, so no value reads back
-as L. Only Qt are exported; the true 3D clusters (bond graph incl. Ft) come along
-for checking how 2D linking in a section splits or merges them. Section thickness, visible depth, detection
-diameter and field of view are parameters of the slicing, not of the export. As for the FIB-SEM export, every
-replica is exported to `rep_XX/sem/` and all replicas pooled to `<run>/sem/`; `sem_export(rep_dir)` exports a
-single replica, also an unfinished one, for checking.
-
-In addition to the checks of the FIB-SEM export, the box in `traj.dump` must equal `Params.box` with its origin
-at 0, and every exported centre must lie in the box; otherwise `ExportError` is raised and no file is written.
-
-| File | Content | Written by |
-|---|---|---|
-| `sem_qt_positions.csv` | one row per encapsulin: `label, particle_id, x_nm, y_nm, z_nm, radius_nm, cluster` (by size, 1 = largest)`, cluster_size_qt, cluster_size_particles` (incl. Ft)`, is_clustered, spans` (axes, empty = none)`, percolating, touches_wall, wall_gap_nm` (empty in a periodic box); pooled additionally `replica, label_in_replica, cluster_in_replica`, with `label` and `cluster` run-wide; same cluster IDs as `sim_encapsulin_centroids_clustered.csv` | `sem_export_run()`, `sem_export()` |
-| `sem_metadata.json` | source run and `source_trajectories`, frame (`frame` in words, `step`, `time_s`, `influx_end_step`, gap to it), `boundary`, `periodic`, `wall_touch_nm`, box size, origin and volume, `coordinates` (how the positions are given), `position_resolution_nm`, Qt radius and diameter, Qt per replica and per µm³, counts as in `sim_metadata.json`, `columns` (meaning of every CSV column, worded for a periodic box or walls), `checks` (wrap per replica: number of centres wrapped back into the box and how far they were outside; bond, unwrap and fragment checks), `per_replica` counts, all parameters | `sem_export_run()`, `sem_export()` |
-| `check_sem.png` | x–y, x–z and y–z projections of the encapsulins in the box (free grey, clusters coloured, percolating black), box or walls dashed; per replica only | `sem_export_run()`, `sem_export()` |
-
-Read the CSV with `pd.read_csv(path, keep_default_na=False)`, as for the FIB-SEM export.
 
 ### Animation `rep_XX/animation/`
 

@@ -81,8 +81,8 @@ def _set_status(rep: Path, status: str) -> None:
 
 
 def _clear_outputs(reps: list[Path]) -> None:
-    """Remove the outputs of replicas that run again, and the analysis files and the pooled FIB-SEM and SEM
-    exports of their runs (computed from the old outputs; the figures stay until the next make_report)."""
+    """Remove the outputs of replicas that run again, and the analysis files and the pooled EM export of their
+    runs (computed from the old outputs; the figures stay until the next make_report)."""
     for rep in reps:
         for name in remote.REPLICA_OUTPUTS:
             path = rep / name
@@ -94,8 +94,7 @@ def _clear_outputs(reps: list[Path]) -> None:
         for path in (run / "analysis").glob("*"):
             if path.is_file():
                 path.unlink()
-        for pooled in ("fibsem", "sem"):                                 # pooled exports of the run
-            shutil.rmtree(run / pooled, ignore_errors=True)
+        shutil.rmtree(run / "em_export", ignore_errors=True)             # pooled export of the run
 
 
 def _lrz(params: dict) -> bool:

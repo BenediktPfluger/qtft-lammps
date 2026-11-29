@@ -1,6 +1,6 @@
-"""Shared part of the FIB-SEM export (fibsem.py) and the SEM export (sem.py): frame, checks and clusters.
+"""Core of the EM export (em_export.py): frame, checks and clusters.
 
-Both exports take the frame at the end of the calcium influx: the last traj.dump frame at or before
+The export takes the frame at the end of the calcium influx: the last traj.dump frame at or before
 Params.influx_end_step (the run end without an influx), the end of the agglomeration phase before the
 pump-out drives the deagglomeration. It is the same frame as for the agglomerate distributions
 (structure.agglomerate_volumes_run).
@@ -21,7 +21,7 @@ writes nothing:
 - unwrap check: every bond of a non-percolating cluster keeps its minimum-image vector after unwrapping,
 - all replicas at the same frame.
 
-No matplotlib here; the exports write their own files and check plots.
+No matplotlib here; em_export.py writes the files and check plots.
 """
 
 from __future__ import annotations
