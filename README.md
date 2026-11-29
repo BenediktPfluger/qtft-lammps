@@ -44,8 +44,8 @@ and checks: `Params` in `qtft/params.py`.
    Render a video of a run in `03_animation.ipynb` (needs ffmpeg).
 5. Compare finished runs with the electron microscopy data in `05_em_comparison.ipynb` (needs the separate package
    qtft-EMcomparison, [docs/install.md](docs/install.md)): it exports the run (EM export) and compares it with every EM
-   dataset it is meant for (3D FIB-SEM of a HEK293T cell or of a neuron, 2D SEM sections of neurons), processed like
-   the experiment; one run to `<run>/em_comparison/`, several runs in the same plots to
+   dataset (3D FIB-SEM of a HEK293T cell and of a neuron, 2D SEM sections of neurons), processed like the
+   experiment; one run to `<run>/em_comparison/`, several runs in the same plots to
    `runs/comparisons/<name>/em_comparison/`.
 
 Simulation output is written to `runs/` inside the repository (gitignored, never committed):

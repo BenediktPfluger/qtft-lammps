@@ -578,14 +578,14 @@ strings (`wall_gap_nm` then too: convert it with `pd.to_numeric`), or use `filln
 ### EM comparison `em_comparison/`
 
 Only after `05_em_comparison.ipynb` (`qtft_em.compare`): the comparison of the run with every electron microscopy
-dataset it is meant for, written by the separate package qtft-EMcomparison (its `docs/repo_structure.md` lists every
+dataset, written by the separate package qtft-EMcomparison (its `docs/repo_structure.md` lists every
 file). Several runs compared in the same plots go to `runs/comparisons/<name>/em_comparison/`.
 
 | Path | Content |
 |---|---|
 | `hek_fibsem/`, `neuron_fibsem/`, `neuron_sem/` | the comparison with one EM dataset: figures, `report.pdf`, tables of the run processed like the experiment, `comparison.json` (reference version, export md5, settings) |
 | `summary.csv`, `summary.pdf` | key numbers and figures across the EM datasets |
-| `comparison.json` | which EM datasets were used for the run and why (calcium protocol, box), references used |
+| `comparison.json` | which EM datasets were used, those left out with the reason (SEM sections need a periodic box > 4.1 µm), references used |
 
 ### Animation `rep_XX/animation/`
 
