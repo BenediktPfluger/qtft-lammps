@@ -210,9 +210,9 @@ cancelled one to `stopped`. `stop()` fetches the status files first and never ov
 `start()` runs only the replicas that are not `done` (built, failed or stopped; on LRZ only their array tasks).
 For an LRZ run it first checks `job.slurm` and the connection, so a failing submission changes nothing. Then it
 removes their old outputs (logs, dumps, `rdf.dat`, histograms, `final.data`, `pid`, `em_export/`,
-`animation/`; on LRZ as well), the files in the run's `analysis/` folder and the pooled `<run>/em_export/`,
-which were computed from them; `analysis/figures/` stays until the next `make_report()`. To repeat a whole
-run, build it again with `build_run(p, overwrite=True)`.
+`animation/`; on LRZ as well), the files in the run's `analysis/` folder, the pooled `<run>/em_export/` and
+the EM comparison `<run>/em_comparison/`, which were computed from them; `analysis/figures/` stays until the
+next `make_report()`. To repeat a whole run, build it again with `build_run(p, overwrite=True)`.
 
 ---
 

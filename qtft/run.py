@@ -95,6 +95,7 @@ def _clear_outputs(reps: list[Path]) -> None:
             if path.is_file():
                 path.unlink()
         shutil.rmtree(run / "em_export", ignore_errors=True)             # pooled export of the run
+        shutil.rmtree(run / "em_comparison", ignore_errors=True)         # EM comparison made from that export
 
 
 def _lrz(params: dict) -> bool:
