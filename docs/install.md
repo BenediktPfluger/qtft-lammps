@@ -230,7 +230,7 @@ The simulation in this repository does not use the GPU.
 Clone it next to this repository and install it editable (code changes then need only a kernel restart):
 
 ```bash
-cd ~ && git clone <qtft-EMcomparison repository URL>
+cd ~ && git clone https://github.com/BenediktPfluger/qtft-EMcomparison.git
 conda activate lammps
 pip install -e ~/qtft-EMcomparison[viewer,test]
 ```
