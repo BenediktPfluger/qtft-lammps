@@ -27,3 +27,6 @@ dependencies:
   - nbstripout
   - pip:
       - ovito          # OVITO Python module (cluster geometry, unwrapping across periodic boundaries)
+      # comparison with electron microscopy (05_em_comparison.ipynb), optional; the package lives in its own
+      # repository next to this one (docs/install.md):
+      # - -e ../qtft-EMcomparison[viewer,test]

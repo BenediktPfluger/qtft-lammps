@@ -40,8 +40,13 @@ and checks: `Params` in `qtft/params.py`.
    `<run>/analysis/`, including `report.pdf` with every figure for a review at a glance; `sweep_report` does
    the same for a parameter sweep (results against the swept parameter and the comparison of its runs),
    `compare_report` compares any runs (the notebook writes them to `runs/comparisons/<name>/`). The notebook also compares runs
-   with 3D FIB-SEM data and exports the end of the influx for the comparison with electron microscopy (EM export, read by the
-   separate package qtft-EMcomparison). Render a video of a run in `03_animation.ipynb` (needs ffmpeg).
+   with 3D FIB-SEM data and exports the end of the influx for the comparison with electron microscopy (EM export).
+   Render a video of a run in `03_animation.ipynb` (needs ffmpeg).
+5. Compare finished runs with the electron microscopy data in `05_em_comparison.ipynb` (needs the separate package
+   qtft-EMcomparison, [docs/install.md](docs/install.md)): it exports the run (EM export) and compares it with every EM
+   dataset it is meant for (3D FIB-SEM of a HEK293T cell or of a neuron, 2D SEM sections of neurons), processed like
+   the experiment; one run to `<run>/em_comparison/`, several runs in the same plots to
+   `runs/comparisons/<name>/em_comparison/`.
 
 Simulation output is written to `runs/` inside the repository (gitignored, never committed):
 `runs/single/` for runs with one replica, `runs/ensemble/` for runs with several,
@@ -57,6 +62,7 @@ ensemble and sweep runs. `data_dir` sets another output folder, `group` another 
 | `02_simulate_neurons.ipynb` | the same for neurons: one spontaneous calcium event instead of the HEK293T optoCRAC cycle |
 | `03_animation.ipynb` | video of one replica: set the run folder name, `animate` writes `rep_XX/animation/animation.mp4` (and optional stills) |
 | `04_analysis.ipynb` | index of all runs, ensemble statistics, full report (figures, tables, `report.pdf`), comparison with 3D FIB-SEM, comparison of runs, parameter sweeps, EM export |
+| `05_em_comparison.ipynb` | comparison of one or several runs with the electron microscopy data (package qtft-EMcomparison): EM export, all EM datasets of the run, summary |
 | `docs/install.md` | installation: WSL, Ubuntu, conda, LAMMPS, VS Code on this PC; SSH and LAMMPS on LRZ |
 | `docs/repo_structure.md` | folder structure, every input and output file of a run, and every figure with its panels |
 | `docs/physical_model_and_parameters.md` | the physical model (dynamics, interactions, anchored bonds, binding, unbinding, calcium control) with its equations, and the parameters of the current runs |

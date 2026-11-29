@@ -28,6 +28,7 @@ qtft-lammps/
 ├── 02_simulate_neurons.ipynb the same for one spontaneous calcium event in neurons
 ├── 03_animation.ipynb        video and stills of one replica
 ├── 04_analysis.ipynb         ensemble statistics, report, FIB-SEM comparison, comparison of runs, sweeps, EM export
+├── 05_em_comparison.ipynb    comparison with the electron microscopy data (package qtft-EMcomparison)
 ├── qtft/                     the Python package (all code; modules: see the README)
 ├── template.lmp              LAMMPS input template: model structure with {{placeholders}}, no numbers
 ├── job_template.slurm        Slurm job script template for runs on LRZ
@@ -68,6 +69,7 @@ runs/
 │       │   ├── em_export/           only after the EM export
 │       │   └── animation/           only after animate()
 │       ├── em_export/               only after em_export_run(): all replicas pooled
+│       ├── em_comparison/           only after the comparison with EM data (05_em_comparison, qtft-EMcomparison)
 │       └── analysis/                only after the analysis
 │           ├── *.csv, *.json, ensemble_series.npz, summary_table.tex, report.pdf
 │           └── figures/
@@ -572,6 +574,18 @@ of the box and the largest depth (null in a periodic box).
 `spans` is empty for a cluster that does not span the box, and `wall_gap_nm` in a periodic box. pandas reads
 these empty fields as NaN; read the CSV with `pd.read_csv(path, keep_default_na=False)` to keep `spans` as
 strings (`wall_gap_nm` then too: convert it with `pd.to_numeric`), or use `fillna("")` on `spans`.
+
+### EM comparison `em_comparison/`
+
+Only after `05_em_comparison.ipynb` (`qtft_em.compare`): the comparison of the run with every electron microscopy
+dataset it is meant for, written by the separate package qtft-EMcomparison (its `docs/repo_structure.md` lists every
+file). Several runs compared in the same plots go to `runs/comparisons/<name>/em_comparison/`.
+
+| Path | Content |
+|---|---|
+| `hek_fibsem/`, `neuron_fibsem/`, `neuron_sem/` | the comparison with one EM dataset: figures, `report.pdf`, tables of the run processed like the experiment, `comparison.json` (reference version, export md5, settings) |
+| `summary.csv`, `summary.pdf` | key numbers and figures across the EM datasets |
+| `comparison.json` | which EM datasets were used for the run and why (calcium protocol, box), references used |
 
 ### Animation `rep_XX/animation/`
 

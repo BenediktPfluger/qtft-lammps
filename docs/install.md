@@ -224,6 +224,21 @@ The simulation in this repository does not use the GPU.
    pytest -q -m "not slow"      # without the LAMMPS runs (about 20 s)
    ```
 
+### Comparison with electron microscopy (optional)
+
+`05_em_comparison.ipynb` needs the separate package **qtft-EMcomparison**, installed into the same environment.
+Clone it next to this repository and install it editable (code changes then need only a kernel restart):
+
+```bash
+cd ~ && git clone <qtft-EMcomparison repository URL>
+conda activate lammps
+pip install -e ~/qtft-EMcomparison[viewer,test]
+```
+
+This adds scikit-image, scikit-learn, tifffile, pypdf and, for its viewer, napari. The experimental data are not in
+git: copy them into `qtft-EMcomparison/data/<dataset>/raw/` and build the references with its notebooks (its
+`README.md` and `docs/install.md`). qtft itself does not need the package; only notebook 05 uses it.
+
 ## 7. Set up VS Code
 
 1. Install [VS Code](https://code.visualstudio.com/) **on Windows** and, in VS Code, the extension
