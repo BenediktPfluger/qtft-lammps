@@ -235,9 +235,16 @@ conda activate lammps
 pip install -e ~/qtft-EMcomparison[viewer,test]
 ```
 
-This adds scikit-image, scikit-learn, tifffile, pypdf and, for its viewer, napari. The experimental data are not in
-git: copy them into `qtft-EMcomparison/data/<dataset>/raw/` and build the references with its notebooks (its
-`README.md` and `docs/install.md`). qtft itself does not need the package; only notebook 05 uses it.
+This adds scikit-image, scikit-learn, tifffile, pypdf and, for its viewer, napari. qtft itself does not need the
+package; only notebook 05 uses it.
+
+The EM data are not in git; copy them into `qtft-EMcomparison/data/` (which file goes where: its
+`docs/datasets.md`):
+
+- **To compare runs only:** the built references `data/<dataset>/reference/` of the three datasets and the SEM
+  field-of-view selection `data/neuron_sem/colab_selection/` (about 45 MB). The raw data are not needed.
+- **To build the references** (and for the viewer and video): also the raw data `data/<dataset>/raw/` (about
+  3 GB); the references are then built with its notebooks `01`, `02` and `03b` (its `README.md`).
 
 ## 7. Set up VS Code
 
