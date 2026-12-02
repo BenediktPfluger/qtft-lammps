@@ -56,6 +56,7 @@ BASE_STYLE = {
     "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
     "mathtext.fontset": "custom", "mathtext.rm": "Arial", "mathtext.it": "Arial:italic",
     "mathtext.bf": "Arial:bold", "mathtext.default": "regular",
+    "mathtext.sf": "Arial", "mathtext.cal": "Arial",   # unused, but loaded with "custom" (default 'cursive': warning)
     "axes.grid": False, "xtick.minor.visible": True, "ytick.minor.visible": True,
 }
 TEXT_PT = 6
