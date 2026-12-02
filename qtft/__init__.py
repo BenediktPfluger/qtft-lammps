@@ -7,6 +7,7 @@ from .ensemble import (agglomerates_above_size, anchor_wobble, binding_rate, bon
 from .em_export import em_export, em_export_run
 from .export import ExportError
 from .figures import compare_report, fig_sweep, make_report, sweep_report
+from .notebooks import make_notebooks, make_sweep_notebook
 from .params import Params, data_path
 from .quicklook import quicklook
 from .read import load_thermo, read_bond_angles, read_bonds, read_dump, read_histo, read_rdf, read_thermo
@@ -22,5 +23,6 @@ __all__ = [
     "compare", "final_table", "update_index",
     "make_report", "compare_report",
     "em_export", "em_export_run", "ExportError", "qt_spatial_run", "animate",
+    "make_notebooks", "make_sweep_notebook",
     "load_thermo", "read_thermo", "read_rdf", "read_histo", "read_dump", "read_bonds", "read_bond_angles",
 ]
