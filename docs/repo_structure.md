@@ -583,7 +583,7 @@ file). Several runs compared in the same plots go to `runs/comparisons/<name>/em
 
 | Path | Content |
 |---|---|
-| `hek_fibsem/`, `neuron_fibsem/`, `neuron_sem/` | the comparison with one EM dataset: figures, `report_<dataset>.pdf` (e.g. `report_neuron_sem.pdf`), tables of the run processed like the experiment, `comparison.json` (reference version, export md5, settings) |
+| `hek_fibsem/`, `neuron_fibsem/`, `neuron_sem/` | the comparison with one EM dataset: figures, `report_<dataset>.pdf` (e.g. `report_neuron_sem.pdf`), `methods_<dataset>.pdf` (how the run is treated like the experiment), tables of the run processed like the experiment, `comparison.json` (reference version, export md5, settings) |
 | `summary.csv`, `summary.pdf` | key numbers and figures across the EM datasets |
 | `comparison.json` | which EM datasets were used, those left out with the reason (SEM sections need a periodic box > 4.1 µm), references used |
 
