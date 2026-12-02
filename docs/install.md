@@ -242,9 +242,11 @@ The EM data are not in git; copy them into `qtft-EMcomparison/data/` (which file
 `docs/datasets.md`):
 
 - **To compare runs only:** the built references `data/<dataset>/reference/` of the three datasets and the SEM
-  field-of-view selection `data/neuron_sem/colab_selection/` (about 45 MB). The raw data are not needed.
-- **To build the references** (and for the viewer and video): also the raw data `data/<dataset>/raw/` (about
-  3 GB); the references are then built with its notebooks `01`, `02` and `03b` (its `README.md`).
+  field-of-view selection `data/neuron_sem/colab_selection/` (about 60 MB). Without the raw data, the reports
+  leave out the pages with EM images: the segmentation page of the FIB-SEM methods reports and the SEM example page.
+- **To build the references** (and for those pages, the viewer and the video): also the raw data
+  `data/<dataset>/raw/` (about 3 GB: HEK FIB-SEM 0.8 GB, neuron FIB-SEM 2.3 GB, SEM images under 1 MB); the
+  references are then built with its notebooks `01`, `02` and `03b` (its `README.md`).
 
 ## 7. Set up VS Code
 

@@ -74,6 +74,8 @@ runs/
 │           ├── *.csv, *.json, ensemble_series.npz, summary_table.tex, report.pdf
 │           └── figures/
 │               └── <figure>/        <figure>.pdf/.svg/.png, every panel alone (45 × 40 mm), <panel>.pdf/.svg/.png, legends
+├── comparisons/                     comparisons of several runs (the folder the notebooks pass as out_dir)
+│   └── <name>/                      compare_report() output (analysis, section 5); em_comparison/ from 05_em_comparison
 ├── sweeps/                          only after build_sweep()
 │   └── <sweep name>/
 │       ├── sweep.json, launcher.log, launcher.pid, sweep_results.csv
@@ -584,7 +586,7 @@ file). Several runs compared in the same plots go to `runs/comparisons/<name>/em
 | Path | Content |
 |---|---|
 | `hek_fibsem/`, `neuron_fibsem/`, `neuron_sem/` | the comparison with one EM dataset: figures, `report_<dataset>.pdf` (e.g. `report_neuron_sem.pdf`), `methods_<dataset>.pdf` (how the run is treated like the experiment), tables of the run processed like the experiment, `comparison.json` (reference version, export md5, settings) |
-| `summary.csv`, `summary.pdf` | key numbers and figures across the EM datasets |
+| `summary.csv`, `summary.pdf`, `summary_pages/` | key numbers and figures across the EM datasets (`summary_pages/`: the pages as PNG, shown in notebook 05) |
 | `comparison.json` | which EM datasets were used, those left out with the reason (SEM sections need a periodic box > 4.1 µm), references used |
 
 ### Animation `rep_XX/animation/`

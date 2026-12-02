@@ -467,23 +467,23 @@ Pozzi 2019, Opitz 2002); the model uses a step rise, a short plateau and an expo
 
 # Part II: simulation parameters
 
-As of 2026-11-21: the parameter cell of `01_simulate_hek.ipynb` (current working setup) and of
-`02_simulate_neurons.ipynb`. All derived values were computed with `Params`.
+As of 2026-12-02: the parameter cells of `01_simulate_hek.ipynb` and `02_simulate_neurons.ipynb` as committed. All
+derived values were computed with `Params`.
 
 ## 10. Overview
 
 | | HEK293T (optoCRAC) | Neurons (network event) |
 |---|---|---|
 | Notebook | `01_simulate_hek.ipynb` | `02_simulate_neurons.ipynb` |
-| Particles | 540 Qt, 2160 Ft (20 / 80 per µm³) | 960 Qt, 3840 Ft (15 / 60 per µm³) |
+| Particles | 1080 Qt, 4320 Ft (40 / 160 per µm³) | 960 Qt, 3840 Ft (15 / 60 per µm³) |
 | Box | 3000 nm cube (27 µm³), periodic | 4000 nm cube (64 µm³), periodic |
-| Bonds | anchored, δ = 5 nm, share 0.5 | anchored, δ = 5 nm, share 0.5 |
+| Bonds | free (central harmonic bond) | anchored, δ = 5 nm, share 0.5 |
 | Calcium | 0.1 → 1.0 µM, K = 0.5 µM, Hill 3 | 0.1 → 1.0 µM, K = 0.5 µM, Hill 3 |
 | Protocol (baseline / influx / pump-out) | 1 / 30 / 0.5 s | 10 / 2 / 30 s |
 | Rise (to 99 %) / decay τ | 5 s / 30 s | step / 1.5 s |
 | Production time | 31.5 s (6.3·10⁷ steps) | 42 s (8.4·10⁷ steps) |
-| Replicas × MPI processes | 1 × 8 | 10 × 4 |
-| Run folder name | `Qt20_Ft80_L3000_kon1860_koff0.008-0.2_anch5nm_Ca0.1-1uM_K0.5_rise5tau30_t1-30-0.5s_dt500ns_periodic` | `Qt15_Ft60_L4000_kon1860_koff0.008-0.2_anch5nm_Ca0.1-1uM_K0.5_rise0tau1.5_t10-2-30s_dt500ns_periodic` |
+| Replicas × MPI processes | 1 × 8 (this PC) | 10 × 4 (LRZ) |
+| Run folder name | `Qt40_Ft160_L3000_kon1860_koff0.008-0.2_Ca0.1-1uM_K0.5_rise5tau30_t1-30-0.5s_dt500ns_periodic` | `Qt15_Ft60_L4000_kon1860_koff0.008-0.2_anch5nm_Ca0.1-1uM_K0.5_rise0tau1.5_t10-2-30s_dt500ns_periodic` |
 
 ---
 
@@ -495,8 +495,8 @@ The same in both variants unless the table says otherwise.
 
 | Parameter | HEK293T | Neurons | Meaning |
 |---|---|---|---|
-| `qt_per_um3` | 20 | 15 | Qt per µm³ of box |
-| `ft_per_um3` | 80 | 60 | Ft per µm³ of box (4 × Qt) |
+| `qt_per_um3` | 40 | 15 | Qt per µm³ of box |
+| `ft_per_um3` | 160 | 60 | Ft per µm³ of box (4 × Qt) |
 | `box_length` | 3000 nm | 4000 nm | cube edge |
 | `boundary` | `"periodic"` | `"periodic"` | no walls (`wall_k_qt` = 15, `wall_k_ft` = 6 zJ/nm² apply only to harmonic walls) |
 
@@ -520,9 +520,9 @@ The same in both variants unless the table says otherwise.
 | `k_qf` | 4.3 zJ/nm² | Qt–Ft repulsion, r_c = 40.5 nm |
 | `bond_k` | 4.3 zJ/nm² | radial bond constant K |
 | `bond_r0` | `None` → 40.5 nm | r₀ = r_Qt + r_Ft |
-| `bond_geometry` | `"anchored"` | each bond end anchored in its particle |
-| `anchor_wobble_nm` | 5.0 nm | wobble δ → K_qt = 517.9 zJ, K_ft = 115.7 zJ |
-| `anchor_wobble_share_qt` | 0.5 | share of δ² from the Qt end |
+| `bond_geometry` | HEK293T `"free"`, neurons `"anchored"` | free: central harmonic bond; anchored: each bond end anchored in its particle |
+| `anchor_wobble_nm` | 5.0 nm | anchored runs only: wobble δ → K_qt = 517.9 zJ, K_ft = 115.7 zJ |
+| `anchor_wobble_share_qt` | 0.5 | anchored runs only: share of δ² from the Qt end |
 
 ### Binding and unbinding
 
@@ -572,9 +572,9 @@ The phase lengths and the shape of the protocol differ (sections 12 and 13).
 | `mpi_procs` | 8 | 4 | MPI processes per replica |
 | `max_parallel` | `None` | `None` | LRZ: all replicas at once |
 | `master_seed` | 12345 | 12345 | all seeds of a run are derived from it |
-| `executor` | `"lrz"` | `"lrz"` | Slurm job on the LRZ Linux cluster |
-| `slurm_time` | `1-20:00:00` | `4-20:00:00` | time limit per replica (at most 7 days) |
-| `slurm_mem` | 4G | 4G | memory per replica |
+| `executor` | `"local"` | `"lrz"` | `"local"`: this PC; `"lrz"`: Slurm job on the LRZ Linux cluster |
+| `slurm_time` | `6-20:00:00` | `4-20:00:00` | LRZ only: time limit per replica (at most 7 days) |
+| `slurm_mem` | 4G | 4G | LRZ only: memory per replica |
 
 ---
 
@@ -625,7 +625,7 @@ cells; the papers report only ΔF/F.
 
 ## 14. Derived values
 
-From `Params.summary()`; identical for both variants:
+From `Params.summary()`; identical for both variants (the anchor rows only for the anchored neuron runs):
 
 | Quantity | Value |
 |---|---|
@@ -633,11 +633,11 @@ From `Params.summary()`; identical for both variants:
 | γ_Qt / γ_Ft | 2.14·10⁴ / 8.56·10³ ag/ns |
 | r₀ bond, R_bind | 40.5 nm |
 | α Qt–Qt, Ft–Ft, Qt–Ft, bond | 0.701, 0.701, 0.703, 0.703 |
-| K_anchor Qt / Ft | 517.9 / 115.7 zJ |
-| θ_rms Qt / Ft | 7.37° / 15.58° |
-| D_rot Qt / Ft | 1.98·10⁻⁷ / 2.22·10⁻⁶ rad²/ns |
-| γ_rot Qt / Ft | 2.16·10⁷ / 1.93·10⁶ zJ ns |
-| α_rot Qt / Ft (at the coordination cap) | 0.36 / 0.30 |
+| K_anchor Qt / Ft (anchored) | 517.9 / 115.7 zJ |
+| θ_rms Qt / Ft (anchored) | 7.37° / 15.58° |
+| D_rot Qt / Ft (anchored) | 1.98·10⁻⁷ / 2.22·10⁻⁶ rad²/ns |
+| γ_rot Qt / Ft (anchored) | 2.16·10⁷ / 1.93·10⁶ zJ ns |
+| α_rot Qt / Ft (anchored, at the coordination cap) | 0.36 / 0.30 |
 | RMS step Qt / Ft per axis | 0.45 / 0.71 nm |
 | loading f at rest / peak | 0.008 / 0.889 |
 | k_on per pair at rest / peak | 14.8 / 1.65·10³ s⁻¹ |
@@ -650,16 +650,17 @@ Different between the variants:
 
 | Quantity | HEK293T | Neurons |
 |---|---|---|
-| particles Qt / Ft | 540 / 2160 | 960 / 3840 |
+| bond geometry | free | anchored |
+| particles Qt / Ft | 1080 / 4320 | 960 / 3840 |
 | box volume | 27 µm³ | 64 µm³ |
-| c_Qt / c_Ft | 0.033 / 0.133 µM | 0.025 / 0.100 µM |
-| φ_Qt / φ_Ft | 0.17 % / 0.074 % | 0.13 % / 0.055 % |
+| c_Qt / c_Ft | 0.066 / 0.266 µM | 0.025 / 0.100 µM |
+| φ_Qt / φ_Ft | 0.35 % / 0.15 % | 0.13 % / 0.055 % |
 | production time | 31.5 s | 42 s |
 | phase steps (baseline / influx / pump-out) | 2·10⁶ / 6·10⁷ / 10⁶ | 2·10⁷ / 4·10⁶ / 6·10⁷ |
 | segments (rate updates) | 630 | 840 |
 | `traj.dump` frames | 315 | 420 |
 | f > 0.5 | ≈ 29.9 s | ≈ 3.2 s |
-| size classes (small / medium / large upper bound) | 54 / 270 / 675 particles | 96 / 480 / 1200 particles |
+| size classes (small / medium / large upper bound) | 108 / 540 / 1350 particles | 96 / 480 / 1200 particles |
 
 `check()` reports "all OK" for both.
 
@@ -671,8 +672,9 @@ The defaults in `qtft/params.py` suit short test runs. The current runs change:
 
 | Parameter | Default | HEK293T | Neurons |
 |---|---|---|---|
-| `qt_per_um3`, `ft_per_um3` | 500, 2000 | 20, 80 | 15, 60 |
+| `qt_per_um3`, `ft_per_um3` | 500, 2000 | 40, 160 | 15, 60 |
 | `box_length` | 928.3 nm | 3000 nm | 4000 nm |
+| `bond_geometry` | `"anchored"` | `"free"` | `"anchored"` |
 | `t_baseline_s` | 10 s | 1 s | 10 s |
 | `t_influx_s` | 30 s | 30 s | 2 s |
 | `t_pumpout_s` | 90 s | 0.5 s | 30 s |
@@ -685,8 +687,8 @@ The defaults in `qtft/params.py` suit short test runs. The current runs change:
 | `traj_every` | 1000 | 2·10⁵ | 2·10⁵ |
 | `n_replicas` | 1 | 1 | 10 |
 | `mpi_procs` | 1 | 8 | 4 |
-| `executor` | `"local"` | `"lrz"` | `"lrz"` |
-| `slurm_time` | `3-00:00:00` | `1-20:00:00` | `4-20:00:00` |
+| `executor` | `"local"` | `"local"` | `"lrz"` |
+| `slurm_time` | `3-00:00:00` | `6-20:00:00` | `4-20:00:00` |
 
 All other parameters are at their defaults.
 
