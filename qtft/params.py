@@ -63,7 +63,7 @@ class Params:
     wall_k_ft: float = 6.0           # same for Ft [zJ/nm^2]
 
     # --- particles -----------------------------------------------------------
-    radius_qt: float = 27.5          # effective Qt radius [nm]
+    radius_qt: float = 26.5          # effective Qt radius [nm] (53 nm: FIB-SEM cage size and Qt spacing)
     radius_ft: float = 13.0          # effective Ft radius [nm]
     D_qt: float = 2e-4               # Qt diffusion coefficient [nm^2/ns]
     D_ft: float = 5e-4               # Ft diffusion coefficient [nm^2/ns]

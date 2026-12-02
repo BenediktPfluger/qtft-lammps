@@ -16,7 +16,7 @@ input is generated from [`template.lmp`](../template.lmp). For the files a run w
 
 | Component | Choice |
 |---|---|
-| Particles | two species of hard-core-like spheres: Qt encapsulins (r = 27.5 nm) and Ft ferritins (r = 13.0 nm) |
+| Particles | two species of hard-core-like spheres: Qt encapsulins (r = 26.5 nm) and Ft ferritins (r = 13.0 nm) |
 | Dynamics | overdamped Brownian dynamics (Euler–Maruyama), translation and, with anchored bonds, rotation |
 | Excluded volume | soft harmonic repulsion between all particles |
 | Bonds | Qt–Ft only; **anchored** (default): each bond end fixed in its particle, bending penalty; **free**: central harmonic bond |
@@ -57,7 +57,7 @@ Two protein cages are simulated as spheres:
 
 | Particle | LAMMPS type | Construct | Radius | Binding partner on the surface |
 |---|---|---|---|---|
-| Qt | 1 (`Qt`) | Qt encapsulin, Qt–M–eUnaG–NES–RS20 | `radius_qt` = 27.5 nm | RS20 peptide (240 per Qt) |
+| Qt | 1 (`Qt`) | Qt encapsulin, Qt–M–eUnaG–NES–RS20 | `radius_qt` = 26.5 nm | RS20 peptide (240 per Qt) |
 | Ft | 2 (`Ft`) | calmodulin–mScarlet–ferritin | `radius_ft` = 13.0 nm | calmodulin (24 per Ft) |
 
 The radii are effective radii from AlphaFold 3 models of the constructs, measured in ChimeraX. A Qt and an Ft bind
@@ -177,9 +177,9 @@ cutoff):
 
 | Pair | Constant | r_c | α |
 |---|---|---|---|
-| Qt–Qt | `k_qq` = 7.5 zJ/nm² | 55.0 nm | 0.70 |
+| Qt–Qt | `k_qq` = 7.5 zJ/nm² | 53.0 nm | 0.70 |
 | Ft–Ft | `k_ff` = 3.0 zJ/nm² | 26.0 nm | 0.70 |
-| Qt–Ft | `k_qf` = 4.3 zJ/nm² | 40.5 nm | 0.70 |
+| Qt–Ft | `k_qf` = 4.3 zJ/nm² | 39.5 nm | 0.70 |
 
 A soft repulsion allows the large time step.
 
@@ -210,7 +210,7 @@ keeps bonded pairs in the neighbour list and in the radial distribution function
 A bond joins one Qt and one Ft. Its **radial part** is the same in both bond geometries:
 
 ```
-E_radial = K (r − r₀)²,      K = bond_k = 4.3 zJ/nm²,   r₀ = r_Qt + r_Ft = 40.5 nm
+E_radial = K (r − r₀)²,      K = bond_k = 4.3 zJ/nm²,   r₀ = r_Qt + r_Ft = 39.5 nm
 ```
 
 K equals k_QF, so a pair inside contact has the same energy before and after bonding; α ≈ 0.70 like the
@@ -302,7 +302,7 @@ A tilt θ moves the attachment point sideways over the surface by u = r θ (r th
 K_qt = 2 k_BT r_Qt² / (share · δ²),       K_ft = 2 k_BT r_Ft² / ((1 − share) · δ²)
 ```
 
-δ and the share are set; `Params` derives the stiffnesses. With δ = 5 nm and share 0.5: K_qt = 517.9 zJ,
+δ and the share are set; `Params` derives the stiffnesses. With δ = 5 nm and share 0.5: K_qt = 480.9 zJ,
 K_ft = 115.7 zJ, both points move 3.54 nm (RMS), and the smaller Ft needs about twice the tilt angle for that
 (θ_rms 15.6° against 7.4° for Qt). The basis of δ ≈ 5 nm: the constructs join the folded domains by short GS
 linkers, which leave a few nm of play at the contact. The share has hardly any effect on the agglomerates, δ a
@@ -321,7 +321,7 @@ end). At Δt = 500 ns the radial fluctuations are widened by 1/(1 − α/2) ≈ 
 ## 5. Binding
 
 Bonds form with `fix bond/create` (Qt–Ft only) between pairs closer than R_bind = `bind_radius` = r_Qt + r_Ft =
-40.5 nm, that is, at contact. Every `bind_every` steps each eligible pair binds with the probability
+39.5 nm, that is, at contact. Every `bind_every` steps each eligible pair binds with the probability
 
 ```
 p_on = 1 − exp(−k_on · f · Δt · bind_every)
@@ -338,7 +338,7 @@ with the calmodulin loading f(t) (section 7) and `k_on` = 1.86·10⁻⁶ ns⁻¹
 ### Collins–Kimball kinetics
 
 Binding is a reaction at contact with a finite rate, the **Collins–Kimball** model: a partially reactive surface
-at R = 40.5 nm, approached by relative diffusion with D = D_Qt + D_Ft.
+at R = 39.5 nm, approached by relative diffusion with D = D_Qt + D_Ft.
 
 ```
 κ   = (rate per pair) · (contact pairs) · V / (N_Qt N_Ft)     intrinsic, reaction-limited rate
@@ -436,8 +436,8 @@ Pozzi 2019, Opitz 2002); the model uses a step rise, a short plateau and an expo
 
 ## 8. Start, equilibration and seeds
 
-- **Insertion** without overlap (`create_atoms random … overlap`): first the Qt with a minimum distance of 55 nm,
-  then the Ft at 40.5 nm from all particles; with walls, inside the box shrunk by r_i.
+- **Insertion** without overlap (`create_atoms random … overlap`): first the Qt with a minimum distance of 53 nm,
+  then the Ft at 39.5 nm from all particles; with walls, inside the box shrunk by r_i.
 - **Equilibration:** `equil_steps` = 5000 steps (2.5 ms) without binding. The system is dilute (volume fraction
   ≈ 0.2 %) and starts close to an equilibrium fluid; only the contact pairs needed for binding are missing at the
   start.
@@ -504,7 +504,7 @@ The same in both variants unless the table says otherwise.
 
 | Parameter | Value | Meaning |
 |---|---|---|
-| `radius_qt` | 27.5 nm | effective Qt radius |
+| `radius_qt` | 26.5 nm | effective Qt radius (53 nm: equivalent diameter of the curated neuron FIB-SEM cages, 54 nm, and the Qt spacing in its agglomerates, 56 nm; until 2026-12-02 27.5 nm) |
 | `radius_ft` | 13.0 nm | effective Ft radius |
 | `D_qt` | 2·10⁻⁴ nm²/ns | Qt diffusion coefficient → γ_Qt = 2.14·10⁴ ag/ns |
 | `D_ft` | 5·10⁻⁴ nm²/ns | Ft diffusion coefficient → γ_Ft = 8.56·10³ ag/ns |
@@ -515,13 +515,13 @@ The same in both variants unless the table says otherwise.
 
 | Parameter | Value | Meaning |
 |---|---|---|
-| `k_qq` | 7.5 zJ/nm² | Qt–Qt repulsion, r_c = 55 nm |
+| `k_qq` | 7.5 zJ/nm² | Qt–Qt repulsion, r_c = 53 nm |
 | `k_ff` | 3.0 zJ/nm² | Ft–Ft repulsion, r_c = 26 nm |
-| `k_qf` | 4.3 zJ/nm² | Qt–Ft repulsion, r_c = 40.5 nm |
+| `k_qf` | 4.3 zJ/nm² | Qt–Ft repulsion, r_c = 39.5 nm |
 | `bond_k` | 4.3 zJ/nm² | radial bond constant K |
-| `bond_r0` | `None` → 40.5 nm | r₀ = r_Qt + r_Ft |
+| `bond_r0` | `None` → 39.5 nm | r₀ = r_Qt + r_Ft |
 | `bond_geometry` | HEK293T `"free"`, neurons `"anchored"` | free: central harmonic bond; anchored: each bond end anchored in its particle |
-| `anchor_wobble_nm` | 5.0 nm | anchored runs only: wobble δ → K_qt = 517.9 zJ, K_ft = 115.7 zJ |
+| `anchor_wobble_nm` | 5.0 nm | anchored runs only: wobble δ → K_qt = 480.9 zJ, K_ft = 115.7 zJ |
 | `anchor_wobble_share_qt` | 0.5 | anchored runs only: share of δ² from the Qt end |
 
 ### Binding and unbinding
@@ -529,7 +529,7 @@ The same in both variants unless the table says otherwise.
 | Parameter | Value | Meaning |
 |---|---|---|
 | `k_on` | 1.86·10⁻⁶ ns⁻¹ (1860 s⁻¹) | binding rate per Qt–Ft pair in contact at f = 1 |
-| `bind_radius` | `None` → 40.5 nm | R_bind = r_Qt + r_Ft |
+| `bind_radius` | `None` → 39.5 nm | R_bind = r_Qt + r_Ft |
 | `bind_every` | 1 | binding attempt every step |
 | `maxbond_qt` | 30 | maximum bonds per Qt |
 | `maxbond_ft` | 10 | maximum bonds per Ft |
@@ -558,10 +558,10 @@ The phase lengths and the shape of the protocol differ (sections 12 and 13).
 | `output_every` | 2000 steps (1 ms) | thermo and in-run analysis in `log.lammps` |
 | `traj_every` | 2·10⁵ steps (100 ms) | `traj.dump`, `bonds.dump`, RDF and histograms |
 | `rdf_bins` | 200 | RDF bins |
-| `rdf_cutoff` | `None` → 121.5 nm | 3 (r_Qt + r_Ft) |
+| `rdf_cutoff` | `None` → 118.5 nm | 3 (r_Qt + r_Ft) |
 | `neighbor_skin` | 20 nm | neighbour list skin |
 | `extra_special` | 1000 | reserved 1-2/1-3/1-4 neighbours per atom |
-| `comm_cutoff` | `None` → 141.5 nm | ghost cutoff, max(2.5 r₀, RDF cutoff) + skin |
+| `comm_cutoff` | `None` → 138.5 nm | ghost cutoff, max(2.5 r₀, RDF cutoff) + skin |
 | `insert_maxtry` | 1000 | insertion attempts per particle |
 
 ### Execution
@@ -631,12 +631,12 @@ From `Params.summary()`; identical for both variants (the anchor rows only for t
 |---|---|
 | k_BT | 4.28 zJ |
 | γ_Qt / γ_Ft | 2.14·10⁴ / 8.56·10³ ag/ns |
-| r₀ bond, R_bind | 40.5 nm |
+| r₀ bond, R_bind | 39.5 nm |
 | α Qt–Qt, Ft–Ft, Qt–Ft, bond | 0.701, 0.701, 0.703, 0.703 |
-| K_anchor Qt / Ft (anchored) | 517.9 / 115.7 zJ |
-| θ_rms Qt / Ft (anchored) | 7.37° / 15.58° |
-| D_rot Qt / Ft (anchored) | 1.98·10⁻⁷ / 2.22·10⁻⁶ rad²/ns |
-| γ_rot Qt / Ft (anchored) | 2.16·10⁷ / 1.93·10⁶ zJ ns |
+| K_anchor Qt / Ft (anchored) | 480.9 / 115.7 zJ |
+| θ_rms Qt / Ft (anchored) | 7.64° / 15.58° |
+| D_rot Qt / Ft (anchored) | 2.14·10⁻⁷ / 2.22·10⁻⁶ rad²/ns |
+| γ_rot Qt / Ft (anchored) | 2.00·10⁷ / 1.93·10⁶ zJ ns |
 | α_rot Qt / Ft (anchored, at the coordination cap) | 0.36 / 0.30 |
 | RMS step Qt / Ft per axis | 0.45 / 0.71 nm |
 | loading f at rest / peak | 0.008 / 0.889 |
@@ -644,7 +644,7 @@ From `Params.summary()`; identical for both variants (the anchor rows only for t
 | k_off per bond at rest / peak | 0.198 / 0.029 s⁻¹ |
 | p_bind per attempt (f = 1) | 9.3·10⁻⁴ |
 | p_break per attempt (max) | 1.0·10⁻⁶ |
-| comm cutoff | 141.5 nm |
+| comm cutoff | 138.5 nm |
 
 Different between the variants:
 
@@ -654,7 +654,7 @@ Different between the variants:
 | particles Qt / Ft | 1080 / 4320 | 960 / 3840 |
 | box volume | 27 µm³ | 64 µm³ |
 | c_Qt / c_Ft | 0.066 / 0.266 µM | 0.025 / 0.100 µM |
-| φ_Qt / φ_Ft | 0.35 % / 0.15 % | 0.13 % / 0.055 % |
+| φ_Qt / φ_Ft | 0.31 % / 0.15 % | 0.12 % / 0.055 % |
 | production time | 31.5 s | 42 s |
 | phase steps (baseline / influx / pump-out) | 2·10⁶ / 6·10⁷ / 10⁶ | 2·10⁷ / 4·10⁶ / 6·10⁷ |
 | segments (rate updates) | 630 | 840 |
