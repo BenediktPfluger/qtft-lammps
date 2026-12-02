@@ -23,6 +23,7 @@ import pandas as pd
 
 from .build import build_run, git_info, write_job
 from .ensemble import ensemble_stats, size_peaks
+from .notebooks import kept_notebooks, make_sweep_notebook
 from .params import ANCHOR_SETTINGS, EXECUTION_SETTINGS, Params, box_label, data_path
 RESULTS = ["final_frac_bound", "final_Bonds", "final_largest_frac", "final_mean_size",
            "t_half_bonds_ms", "t_half_qt_ms", "t_half_ft_ms", "t_percolation_ms",
@@ -37,9 +38,10 @@ def _value_label(value) -> str:
 
 
 def build_sweep_from(p: Params, overrides: list[dict], labels: list[str], group: str,
-                     info: dict | None = None, overwrite: bool = False) -> Path:
+                     info: dict | None = None, overwrite: bool = False, notebooks: bool = True) -> Path:
     """Build one run per dict of parameter overrides in <data_dir>/<group>/<label>/ and write
-    <data_dir>/<group>/sweep.json. All variants are checked before any folder is created."""
+    <data_dir>/<group>/sweep.json. All variants are checked before any folder is created. notebooks=True: the
+    notebooks of every variant and the sweep analysis notebook (kept when overwrite=True rebuilds the sweep)."""
     fields = {f.name for f in dataclasses.fields(Params)}
     keys = {k for o in overrides for k in o}
     if keys - fields:
@@ -62,9 +64,15 @@ def build_sweep_from(p: Params, overrides: list[dict], labels: list[str], group:
     if sweep_dir.exists():
         if not overwrite:
             raise FileExistsError(f"{sweep_dir} exists; choose a different name or use overwrite=True")
-        shutil.rmtree(sweep_dir)
+        with kept_notebooks(sweep_dir):
+            shutil.rmtree(sweep_dir)
+            return _build_sweep(p, overrides, labels, variants, sweep_dir, info, notebooks)
+    return _build_sweep(p, overrides, labels, variants, sweep_dir, info, notebooks)
+
+
+def _build_sweep(p, overrides, labels, variants, sweep_dir, info, notebooks) -> Path:
     for q in variants:
-        build_run(q)
+        build_run(q, notebooks=notebooks)
     record = {
         **(info or {}),
         "base": p.to_dict(),
@@ -73,6 +81,8 @@ def build_sweep_from(p: Params, overrides: list[dict], labels: list[str], group:
         "created": datetime.datetime.now().isoformat(timespec="seconds"),
     }
     (sweep_dir / "sweep.json").write_text(json.dumps(record, indent=2, default=str))
+    if notebooks:
+        make_sweep_notebook(sweep_dir)
     if p.executor == "lrz":                     # one job array over the replicas of all runs, replica-major
         reps = [rep for q in variants for rep in sorted(q.run_dir.glob("rep_*"))]
         write_job(sweep_dir, p, sorted(reps, key=lambda r: r.name))

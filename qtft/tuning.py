@@ -63,7 +63,7 @@ def alpha_sweep(p: Params, alphas: dict[float, list], name: str = "sweep", overw
         for a in values:
             overrides.append({**steps, **constants_for_alpha(dataclasses.replace(p, timestep=dt), a)})
             labels.append(f"alpha{a:g}_dt{dt:g}ns")
-    return build_sweep_from(p, overrides, labels, group=f"tuning/{name}", overwrite=overwrite,
+    return build_sweep_from(p, overrides, labels, group=f"tuning/{name}", overwrite=overwrite, notebooks=False,
                             info={"name": name, "mode": "alpha", "alphas": {str(k): v for k, v in alphas.items()}})
 
 

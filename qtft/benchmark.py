@@ -96,7 +96,7 @@ def benchmark(p: Params, procs=None, cores: int | None = None, steps: int = 2000
                 executor="local",                                                 # measures this machine
                 run_name=f"{name}/{_slug(label)}_np{n}")
             shutil.rmtree(q.run_dir, ignore_errors=True)                 # scratch run of an earlier benchmark
-            run_dir = build_run(q)
+            run_dir = build_run(q, notebooks=False)
             start(run_dir, wait=True)
             failed = [rep.name for rep in sorted(run_dir.glob("rep_*")) if _status(rep) != "done"]
             if failed:

@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from .ensemble import update_index
+from .notebooks import kept_notebooks, make_notebooks
 from .params import EXECUTION_SETTINGS, REPO_DIR, Params
 from .remote import LRZ
 
@@ -174,16 +175,24 @@ def _check_replace(run_dir: Path, p: Params) -> None:
                               "to replace it, delete the folder by hand, or give the new run its own run_name")
 
 
-def build_run(p: Params, overwrite: bool = False) -> Path:
-    """Create <data_dir>/<single|ensemble>/<run name>/ with params.json and rep_XX/in.lammps for every replica.
-    overwrite=True replaces an existing folder of the same parameters that is not running (_check_replace)."""
+def build_run(p: Params, overwrite: bool = False, notebooks: bool = True) -> Path:
+    """Create <data_dir>/<single|ensemble>/<run name>/ with params.json and rep_XX/in.lammps for every replica, and
+    (notebooks=True) its analysis, animation and EM comparison notebooks in notebooks/ (make_notebooks).
+    overwrite=True replaces an existing folder of the same parameters that is not running (_check_replace); its
+    notebooks are kept."""
     p.raise_on_error()
     run_dir = p.run_dir
     if run_dir.exists():
         if not overwrite:
             raise FileExistsError(f"{run_dir} exists; set a different run_name or use overwrite=True")
         _check_replace(run_dir, p)
-        shutil.rmtree(run_dir)
+        with kept_notebooks(run_dir):
+            shutil.rmtree(run_dir)
+            return _build(p, run_dir, notebooks)
+    return _build(p, run_dir, notebooks)
+
+
+def _build(p: Params, run_dir: Path, notebooks: bool) -> Path:
     seeds = replica_seeds(p.master_seed, p.n_replicas)
     inputs = [render(template_values(p, i, s)) for i, s in enumerate(seeds, start=1)]   # before any folder exists
     run_dir.mkdir(parents=True)
@@ -204,6 +213,8 @@ def build_run(p: Params, overwrite: bool = False) -> Path:
         "created": datetime.datetime.now().isoformat(timespec="seconds"),
     }
     (run_dir / "params.json").write_text(json.dumps(record, indent=2, default=str))
+    if notebooks:
+        make_notebooks(run_dir)
     update_index(p.data_dir)
     return run_dir
 
