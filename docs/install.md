@@ -85,6 +85,7 @@ git clone https://github.com/BenediktPfluger/qtft-lammps.git ~/qtft-lammps
 cd ~/qtft-lammps
 conda env create -f environment.yml
 conda activate lammps
+pip install --no-deps --no-build-isolation -e .   # the qtft package, editable: the notebooks of every run import it
 ```
 
 Check the toolchain:
@@ -226,7 +227,7 @@ The simulation in this repository does not use the GPU.
 
 ### Comparison with electron microscopy (optional)
 
-`05_em_comparison.ipynb` needs the separate package **qtft-EMcomparison**, installed into the same environment.
+The EM comparison notebooks need the separate package **qtft-EMcomparison**, installed into the same environment.
 Clone it next to this repository and install it editable (code changes then need only a kernel restart):
 
 ```bash
@@ -236,7 +237,7 @@ pip install -e ~/qtft-EMcomparison[viewer,test]
 ```
 
 This adds scikit-image, scikit-learn, tifffile, pypdf and, for its viewer, napari. qtft itself does not need the
-package; only notebook 05 uses it.
+package; only the EM comparison notebooks use it (`em_comparison.ipynb` of a run, `03_compare_runs.ipynb`).
 
 The EM data are not in git; copy them into `qtft-EMcomparison/data/` (which file goes where: its
 `docs/datasets.md`):
@@ -461,6 +462,7 @@ OMP_NUM_THREADS=2 mpirun -np 4 lmp -sf omp -in in.myscript      # MPI + OpenMP
 | `ImportError` or `liblammps.so` not found in Python | build with `BUILD_SHARED_LIBS=on`, then run the `install-python` target again |
 | CMake error about conflicting files in `src/` | `cd ~/src/lammps/src && make no-all purge`, then configure again |
 | `LAMMPS plugin not found` from `start()`, or `plugin load` fails | build the plugin (again after a LAMMPS update): `lammps_plugins/qtft_styles/build.sh` |
+| `ModuleNotFoundError: No module named 'qtft'` in a run's notebook | `pip install --no-deps --no-build-isolation -e .` in the repository (section 4), and the `lammps` kernel |
 | notebook outputs appear in a commit | `nbstripout --install` in the repository (section 4) |
 | `Arial not found by matplotlib` when importing `qtft` | install Arial (section 6, step 4) and clear the font cache |
 | `no connection to LRZ` from the notebook | the shared connection has expired (after 8 h) or was never opened: `ssh lrz` in a terminal |

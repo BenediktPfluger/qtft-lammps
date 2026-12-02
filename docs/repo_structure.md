@@ -15,8 +15,8 @@ Contents:
 7. [Other outputs](#7-other-outputs)
 
 "Written by" names the function that writes a file, or LAMMPS. The notebook sections refer to
-`01_simulate_hek.ipynb` (simulation; `02_simulate_neurons.ipynb` has the same sections) and
-`04_analysis.ipynb` (analysis).
+`01_simulate_hek.ipynb` (simulation; `02_simulate_neurons.ipynb` has the same sections) and the analysis notebook
+of a run, `<run>/notebooks/analysis.ipynb` (analysis); comparisons of several runs are in `03_compare_runs.ipynb`.
 
 ---
 
@@ -26,10 +26,10 @@ Contents:
 qtft-lammps/
 ├── 01_simulate_hek.ipynb     set parameters, build, run, monitor, sweeps, benchmark (HEK293T optoCRAC cycle)
 ├── 02_simulate_neurons.ipynb the same for one spontaneous calcium event in neurons
-├── 03_animation.ipynb        video and stills of one replica
-├── 04_analysis.ipynb         ensemble statistics, report, FIB-SEM comparison, comparison of runs, sweeps, EM export
-├── 05_em_comparison.ipynb    comparison with the electron microscopy data (package qtft-EMcomparison)
+├── 03_compare_runs.ipynb     index of all runs, comparison of runs, EM comparison of several runs, notebooks of old runs
 ├── qtft/                     the Python package (all code; modules: see the README)
+│   └── notebook_templates/   the notebooks of every run and sweep (analysis, animation, em_comparison, sweep_analysis)
+├── pyproject.toml            the qtft package, installed editable (pip install -e .)
 ├── template.lmp              LAMMPS input template: model structure with {{placeholders}}, no numbers
 ├── job_template.slurm        Slurm job script template for runs on LRZ
 ├── lammps_plugins/
@@ -63,25 +63,27 @@ runs/
 │       ├── params.json              the record of the run
 │       ├── launcher.log, launcher.pid
 │       ├── job.slurm, replicas.txt, slurm_job.json, slurm-*.out    only with executor = "lrz"
+│       ├── notebooks/               analysis.ipynb, animation.ipynb, em_comparison.ipynb of this run (build_run)
 │       ├── rep_01/ … rep_NN/        one folder per replica
 │       │   ├── in.lammps, status, pid, lammps.out
 │       │   ├── log.lammps, traj.dump, bonds.dump, rdf.dat, coord_qt.hist, coord_ft.hist, final.data
 │       │   ├── em_export/           only after the EM export
 │       │   └── animation/           only after animate()
 │       ├── em_export/               only after em_export_run(): all replicas pooled
-│       ├── em_comparison/           only after the comparison with EM data (05_em_comparison, qtft-EMcomparison)
+│       ├── em_comparison/           only after the comparison with EM data (notebooks/em_comparison, qtft-EMcomparison)
 │       └── analysis/                only after the analysis
 │           ├── *.csv, *.json, ensemble_series.npz, summary_table.tex, report.pdf
 │           └── figures/
 │               └── <figure>/        <figure>.pdf/.svg/.png, every panel alone (45 × 40 mm), <panel>.pdf/.svg/.png, legends
 ├── comparisons/                     comparisons of several runs (the folder the notebooks pass as out_dir)
-│   └── <name>/                      compare_report() output (analysis, section 5); em_comparison/ from 05_em_comparison
+│   └── <name>/                      compare_report() output; em_comparison/ of several runs (03_compare_runs)
 ├── sweeps/                          only after build_sweep()
 │   └── <sweep name>/
 │       ├── sweep.json, launcher.log, launcher.pid, sweep_results.csv
+│       ├── notebooks/               sweep_analysis.ipynb (build_sweep)
 │       ├── job.slurm, replicas.txt, slurm_job.json    only with executor = "lrz" (one job array for the whole sweep)
 │       ├── analysis/                only after sweep_report(): as for a comparison, plus figures/sweep_<result>/
-│       └── <label>/                 one run folder per combination
+│       └── <label>/                 one run folder per combination (with its own notebooks/)
 ├── benchmark/                       only after benchmark()
 └── tuning/                          only after alpha_sweep()
 ```
@@ -220,8 +222,8 @@ next `make_report()`. To repeat a whole run, build it again with `build_run(p, o
 
 ## 5. Analysis data
 
-Everything here lives in `<run>/analysis/`. It is written by `ensemble_stats()` (analysis, section 2) or
-`make_report()` (analysis, section 3). Files marked "cached" are reused while they are newer than every
+Everything here lives in `<run>/analysis/`. It is written by `ensemble_stats()` (analysis, section 1) or
+`make_report()` (analysis, section 2). Files marked "cached" are reused while they are newer than every
 `traj.dump` and match the requested settings.
 
 ### Ensemble statistics
@@ -368,7 +370,7 @@ The figures appear in this order in `report.pdf`.
 
 The calcium protocol and the binding it drives, for one run or several (comparison, sweep: one colour per run,
 legend below; the two quantities of a panel as solid and dashed lines, their legend in the panel). Shown in
-analysis section 3.
+analysis section 2.
 
 1. **calcium and loading**: calcium (µM) and calmodulin loading f (second axis).
 2. **rate constants**: k_on per Qt–Ft contact pair and k_off per bond (1/s, log scale).
@@ -381,7 +383,7 @@ analysis section 3.
 
 The thermo and structure quantities, the same panels in the same places for one run and for several (comparison,
 sweep: one colour per run, legend below). Bonds and fraction bound are in `calcium`, the mean cluster size in
-`cluster_sizes`. Shown in analysis section 3.
+`cluster_sizes`. Shown in analysis section 2.
 
 1. **potential energy** (zJ).
 2. **pressure**: virial pressure (Pa).
@@ -426,7 +428,7 @@ measures as rows, columns all particles, Qt and Ft, one colour per run.
 
 The free and the anchored bond geometry compared, one colour per run (legend below). Row 1 for all runs, rows 2
 and 3 (the wobble of the anchored bonds, from `anchor_wobble.csv` and `bonds.dump`) for the anchored runs only;
-without an anchored run only row 1 (1 × 2). In `report.pdf`, and in analysis section 5 (cell free vs anchored).
+without an anchored run only row 1 (1 × 2). In `report.pdf`, and in `03_compare_runs.ipynb`, section 2 (cell free vs anchored).
 
 1. **Qt in contact per Qt**: other Qt within 2 r_Qt + 2 nm, mean over all Qt (from `qt_contacts.csv`).
 2. **bond energy per bond** (k_BT; relaxed bonds at Δt = 500 ns: ≈ 0.8 free, ≈ 2.8 anchored).
@@ -443,7 +445,7 @@ without an anchored run only row 1 (1 × 2). In `report.pdf`, and in analysis se
 
 Number of agglomerates above a size threshold over time, one line per threshold. Left column: in the box
 (`number`); right column: per 1000 µm³ (`density`). From `agglomerates_above_size*.csv`. Shown in analysis
-section 3.
+section 2.
 
 1. **all particles, number** and 2. **all particles, density**: agglomerates with ≥ n particles.
 3. **Qt, number** and 4. **Qt, density**: agglomerates with ≥ n Qt.
@@ -457,7 +459,7 @@ style per threshold (at most 6 per species, style legend in each panel), and in 
 ### `agglomerate_distributions` (1 × 3)
 
 Distributions at the end of the influx, agglomerates of ≥ 3 particles, log bins, counts per replica (from
-`agglomerates_influx_end.csv`). Shown in analysis section 3.
+`agglomerates_influx_end.csv`). Shown in analysis section 2.
 
 1. **agglomerate size at end of influx**: particles per agglomerate.
 2. **solid volume at end of influx**: union of the particle spheres (µm³).
@@ -470,7 +472,7 @@ counted per 1000 µm³ of box volume instead of per replica, so runs with differ
 ### `fibsem_comparison` (2 × 2, Qt only)
 
 Metrics that FIB-SEM can measure, since it resolves the Qt but not the ferritin (from the `qt_*.csv` files).
-Shown in analysis section 4.
+Shown in analysis section 3.
 
 1. **Qt nearest neighbour in agglomerates**: distance from every Qt in an agglomerate with ≥ 2 Qt to the nearest
    Qt of the same agglomerate, at the end of the influx; histogram (1 nm bins), kernel density estimate and its
@@ -492,11 +494,11 @@ peaks of panels 1 and 2 are dotted lines in the run colour, panel 3 lists R and 
 
 One run only, with an influx and a calcium step (`ca_rise_s = 0`). Bonds formed since the influx start, with the
 fitted k_a and the Collins–Kimball prediction from the counted contact pairs (from `binding_rate.csv`). Shown in
-analysis section 3.
+analysis section 2.
 
 ### Figures drawn on request
 
-Not saved by `make_report()`; draw them in the notebook (see the note in analysis section 3):
+Not saved by `make_report()`; draw them in the notebook (see the note in analysis section 2):
 
 - `fig_agglomerates_above_size_total(runs, …)`: the total panel of `agglomerates_above_size` alone (in the box or,
   with `density=True`, per 1000 µm³), also for several runs.
@@ -507,7 +509,7 @@ Not saved by `make_report()`; draw them in the notebook (see the note in analysi
 
 ### Comparison of runs: `compare_report(runs, out_dir)`
 
-Analysis section 5. Writes to the chosen `out_dir`:
+`03_compare_runs.ipynb`, section 2. Writes to the chosen `out_dir`:
 
 | File | Content |
 |---|---|
@@ -532,7 +534,7 @@ empty), the agglomerates at the end of the influx (`agglomerates_influx_end.csv`
 
 ### EM export `em_export/`
 
-Only after `em_export_run(run_dir)` (analysis, section 7): the frame at the end of the influx (the last `traj.dump`
+Only after `em_export_run(run_dir)` (analysis, section 4): the frame at the end of the influx (the last `traj.dump`
 frame at or before it, the run end without an influx; the same frame as for `fibsem_comparison`) for the comparison
 with electron microscopy in the package qtft-EMcomparison (3D FIB-SEM and virtual 2D SEM sections). Every replica
 is exported to `rep_XX/em_export/`, and all replicas pooled to `<run>/em_export/`. `em_export(rep_dir)` exports a
@@ -579,9 +581,10 @@ strings (`wall_gap_nm` then too: convert it with `pd.to_numeric`), or use `filln
 
 ### EM comparison `em_comparison/`
 
-Only after `05_em_comparison.ipynb` (`qtft_em.compare`): the comparison of the run with every electron microscopy
-dataset, written by the separate package qtft-EMcomparison (its `docs/repo_structure.md` lists every
-file). Several runs compared in the same plots go to `runs/comparisons/<name>/em_comparison/`.
+Only after `notebooks/em_comparison.ipynb` of the run (`qtft_em.compare`): the comparison of the run with every
+electron microscopy dataset, written by the separate package qtft-EMcomparison (its `docs/repo_structure.md` lists
+every file). Several runs compared in the same plots (`03_compare_runs.ipynb`) go to
+`runs/comparisons/<name>/em_comparison/`.
 
 | Path | Content |
 |---|---|
@@ -591,7 +594,7 @@ file). Several runs compared in the same plots go to `runs/comparisons/<name>/em
 
 ### Animation `rep_XX/animation/`
 
-Only after `animate(run)` (animation notebook).
+Only after `animate(run)` (`notebooks/animation.ipynb` of the run).
 
 | File | Content | Written by |
 |---|---|---|
@@ -653,8 +656,8 @@ launcher files belong to the whole sweep.
 |---|---|---|
 | `sweep.json` | **The record of the sweep**: name, mode (`grid`), the values per parameter, base parameters, label and values of every run, git commit, creation time | `build_sweep()` |
 | `launcher.log`, `launcher.pid` | as for a run, for all replicas of the sweep (one queue; replicas named `<label>/rep_XX`) | `start(sweep)` |
-| `sweep_results.csv` | one row per run: swept parameters, finished replicas, mean and SD of final fraction bound, bonds, largest cluster fraction, mean cluster size, half-times (bonds, Qt, Ft; ms), percolation time, peak bonds and largest cluster, deagglomeration half-times (bonds, largest cluster; ms), peak cluster sizes of all particles from `cluster_sizes` (mean size over the bound particles, weight average with the free particles, weight average over the bound particles, weight average with the free particles / N; peak per replica, then mean and SD), and percolated replicas | `sweep_results()` (analysis, section 6) |
-| `analysis/` | the comparison of all runs with a finished replica (files as for `compare_report`, above), plus `figures/sweep_<result>/` (one result against the first swept parameter) and `report.pdf`: cover pages with the sweep results, the runs, the comparison table and the parameters, then the sweep plots and the comparison figures | `sweep_report(sweep)` (analysis, section 6) |
+| `sweep_results.csv` | one row per run: swept parameters, finished replicas, mean and SD of final fraction bound, bonds, largest cluster fraction, mean cluster size, half-times (bonds, Qt, Ft; ms), percolation time, peak bonds and largest cluster, deagglomeration half-times (bonds, largest cluster; ms), peak cluster sizes of all particles from `cluster_sizes` (mean size over the bound particles, weight average with the free particles, weight average over the bound particles, weight average with the free particles / N; peak per replica, then mean and SD), and percolated replicas | `sweep_results()` (`notebooks/sweep_analysis.ipynb` of the sweep) |
+| `analysis/` | the comparison of all runs with a finished replica (files as for `compare_report`, above), plus `figures/sweep_<result>/` (one result against the first swept parameter) and `report.pdf`: cover pages with the sweep results, the runs, the comparison table and the parameters, then the sweep plots and the comparison figures | `sweep_report(sweep)` (`notebooks/sweep_analysis.ipynb` of the sweep) |
 
 `sweep_report(sweep, ys=…)` plots the results in `ys` (default: peak bonds, peak largest cluster, half-times of
 binding and of deagglomeration, peak weight-average size (bound particles), peak weight-average size / N; "final"

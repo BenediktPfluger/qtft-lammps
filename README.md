@@ -29,24 +29,33 @@ and checks: `Params` in `qtft/params.py`.
 ## Usage
 
 1. Install everything as described in [docs/install.md](docs/install.md), including the LAMMPS plugin
-   (`lammps_plugins/qtft_styles/build.sh`; again after every LAMMPS update).
+   (`lammps_plugins/qtft_styles/build.sh`; again after every LAMMPS update) and the `qtft` package itself
+   (`pip install -e .`).
 2. `conda activate lammps`, open the repo in VS Code.
 3. Open `01_simulate_hek.ipynb` (HEK293T cells; `02_simulate_neurons.ipynb` for neurons): set the parameters
    (Qt and Ft as densities per µm³; `bond_geometry` "anchored" (default) or "free", see "Model in short"), check the
-   derived values (they start with the resulting particle numbers), build and run. For a parameter study, list
+   derived values (they start with the resulting particle numbers), build and run. `build_run` also writes the
+   notebooks of the run to `<run>/notebooks/` (steps 4 and 5), so no run name is typed anywhere. For a parameter
+   study, list
    values per parameter in section 4 (`build_sweep`): one run per combination. Runs go to this PC
    (`executor="local"`) or to the LRZ Linux cluster (`executor="lrz"`; download the results with `fetch`).
-4. Analyse finished runs in `04_analysis.ipynb`: `make_report` writes all tables and figures to
-   `<run>/analysis/`, including `report.pdf` with every figure for a review at a glance; `sweep_report` does
-   the same for a parameter sweep (results against the swept parameter and the comparison of its runs),
-   `compare_report` compares any runs (the notebook writes them to `runs/comparisons/<name>/`). The notebook also compares runs
-   with 3D FIB-SEM data and exports the end of the influx for the comparison with electron microscopy (EM export).
-   Render a video of a run in `03_animation.ipynb` (needs ffmpeg).
-5. Compare finished runs with the electron microscopy data in `05_em_comparison.ipynb` (needs the separate package
-   qtft-EMcomparison, [docs/install.md](docs/install.md)): it exports the run (EM export) and compares it with every EM
-   dataset (3D FIB-SEM of a HEK293T cell and of a neuron, 2D SEM sections of neurons), processed like the
-   experiment; one run to `<run>/em_comparison/`, several runs in the same plots to
+4. Analyse a finished run in its `notebooks/analysis.ipynb`: `make_report` writes all tables and figures to
+   `<run>/analysis/`, including `report.pdf` with every figure for a review at a glance; the notebook also shows
+   the Qt spatial statistics for 3D FIB-SEM and exports the end of the influx for the comparison with electron
+   microscopy (EM export). Render a video in `notebooks/animation.ipynb` (needs ffmpeg). A parameter sweep has
+   `<sweep>/notebooks/sweep_analysis.ipynb`: `sweep_report` gives the results against the swept parameter and the
+   comparison of its runs. Several runs are compared in `03_compare_runs.ipynb` (`compare_report`, written to
+   `runs/comparisons/<name>/`).
+5. Compare a finished run with the electron microscopy data in its `notebooks/em_comparison.ipynb` (needs the separate
+   package qtft-EMcomparison, [docs/install.md](docs/install.md)): it exports the run (EM export) and compares it with
+   every EM dataset (3D FIB-SEM of a HEK293T cell and of a neuron, 2D SEM sections of neurons), processed like the
+   experiment, to `<run>/em_comparison/`; several runs in the same plots in `03_compare_runs.ipynb`, to
    `runs/comparisons/<name>/em_comparison/`.
+
+The notebooks of a run are made from the templates in `qtft/notebook_templates/`, the one place to change their
+design. A run keeps its notebooks (also when rebuilt with `overwrite=True`); `make_notebooks(run, overwrite=True)`
+gives it the current templates (an edited notebook is kept as `<name>.old.ipynb`), and `03_compare_runs.ipynb`,
+section 4, makes them for runs built before.
 
 Simulation output is written to `runs/` inside the repository (gitignored, never committed):
 `runs/single/` for runs with one replica, `runs/ensemble/` for runs with several,
@@ -60,9 +69,10 @@ ensemble and sweep runs. `data_dir` sets another output folder, `group` another 
 |---|---|
 | `01_simulate_hek.ipynb` | HEK293T cells (optoCRAC cycle): set all parameters, build the LAMMPS input, run (locally or on LRZ), monitor; parameter sweeps, quick look, performance measurement, force-constant sweep |
 | `02_simulate_neurons.ipynb` | the same for neurons: one spontaneous calcium event instead of the HEK293T optoCRAC cycle |
-| `03_animation.ipynb` | video of one replica: set the run folder name, `animate` writes `rep_XX/animation/animation.mp4` (and optional stills) |
-| `04_analysis.ipynb` | index of all runs, ensemble statistics, full report (figures, tables, `report.pdf`), comparison with 3D FIB-SEM, comparison of runs, parameter sweeps, EM export |
-| `05_em_comparison.ipynb` | comparison of one or several runs with the electron microscopy data (package qtft-EMcomparison): EM export, all EM datasets of the run, summary |
+| `03_compare_runs.ipynb` | the work across runs: index of all runs, comparison of runs (`compare_report`, free vs anchored), EM comparison of several runs, notebooks for runs built before |
+| `qtft/notebook_templates/` | the notebooks of every run, written to `<run>/notebooks/` by `build_run`: `analysis.ipynb` (ensemble statistics, full report, Qt spatial statistics, EM export), `animation.ipynb` (video, `rep_XX/animation/`), `em_comparison.ipynb` (all EM datasets, summary); `sweep_analysis.ipynb` for a sweep |
+| `qtft/notebooks.py` | `make_notebooks`, `make_sweep_notebook`: fill the templates with the run folder, keep existing notebooks |
+| `pyproject.toml` | the `qtft` package, installed editable (`pip install -e .`) so that the notebooks of the runs import it |
 | `docs/install.md` | installation: WSL, Ubuntu, conda, LAMMPS, VS Code on this PC; SSH and LAMMPS on LRZ |
 | `docs/repo_structure.md` | folder structure, every input and output file of a run, and every figure with its panels |
 | `docs/physical_model_and_parameters.md` | the physical model (dynamics, interactions, anchored bonds, binding, unbinding, calcium control) with its equations, and the parameters of the current runs |

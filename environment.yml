@@ -20,13 +20,13 @@ dependencies:
   - pandas
   - pyyaml
   - matplotlib
-  - ffmpeg         # animation video (03_animation.ipynb)
+  - ffmpeg         # animation video (animation.ipynb of a run)
   - ipykernel
   # development
   - pytest
   - nbstripout
   - pip:
       - ovito          # OVITO Python module (cluster geometry, unwrapping across periodic boundaries)
-      # comparison with electron microscopy (05_em_comparison.ipynb), optional; for working on it, clone it next to
+      # comparison with electron microscopy (em_comparison.ipynb of a run), optional; for working on it, clone it next to
       # this repository and install it editable instead (docs/install.md):
       # - "qtft-em[viewer] @ git+https://github.com/BenediktPfluger/qtft-EMcomparison.git"
