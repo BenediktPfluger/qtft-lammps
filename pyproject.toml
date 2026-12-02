@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qtft"
+version = "0.1.0"
+description = "Coarse-grained LAMMPS Brownian dynamics of Qt encapsulin and ferritin agglomeration"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Benedikt Pfluger" }]
+# the dependencies come from environment.yml (conda env "lammps": LAMMPS, MPI, OVITO, numpy, ...); install editable
+# only (pip install -e .): template.lmp and runs/ are found relative to the repository
+
+[tool.setuptools.packages.find]
+include = ["qtft*"]
+
+[tool.setuptools.package-data]
+qtft = ["notebook_templates/*.ipynb"]
