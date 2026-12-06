@@ -1,8 +1,9 @@
 """All simulation parameters (LAMMPS `units nano`) and the values derived from them.
 
 Units: length nm, time ns, energy zJ (= ag nm^2/ns^2), force pN, mass ag,
-diffusion coefficient nm^2/ns, friction coefficient ag/ns, temperature K.
-Exception: the calcium protocol is given in s, 1/s and uM (unit in the field name).
+friction coefficient ag/ns, temperature K.
+Exceptions, with the unit in the field name: the diffusion coefficients (um^2/s), the rate constants (1/s) and the
+calcium protocol (s, uM). The properties D_qt, D_ft [nm^2/ns] and k_on [1/ns] give them in the units of the run.
 
 Production is always calcium-controlled: baseline (resting calcium) -> influx (peak calcium) ->
 exponential pump-out; each phase may have duration 0. The calmodulin loading
@@ -65,8 +66,8 @@ class Params:
     # --- particles -----------------------------------------------------------
     radius_qt: float = 26.5          # effective Qt radius [nm] (53 nm: FIB-SEM cage size and Qt spacing)
     radius_ft: float = 13.0          # effective Ft radius [nm]
-    D_qt: float = 2e-4               # Qt diffusion coefficient [nm^2/ns]
-    D_ft: float = 5e-4               # Ft diffusion coefficient [nm^2/ns]
+    D_qt_um2_per_s: float = 0.2      # Qt diffusion coefficient [um^2/s] (1 um^2/s = 1e-3 nm^2/ns)
+    D_ft_um2_per_s: float = 0.5      # Ft diffusion coefficient [um^2/s]
     temperature: float = 310.0       # [K]
 
     # --- soft repulsion, pair_style harmonic/cut: E = k (r_c - r)^2 ----------
@@ -85,7 +86,7 @@ class Params:
     anchor_wobble_share_qt: float = 0.5   # anchored: share of delta^2 from the Qt end (the rest from the Ft end)
 
     # --- binding, fix bond/create --------------------------------------------
-    k_on: float = 1.86e-6            # binding rate per pair at full calmodulin loading (f = 1) [1/ns]
+    k_on_per_s: float = 1860.0       # binding rate per pair in contact at full calmodulin loading (f = 1) [1/s]
     bind_radius: float | None = None  # [nm]; None -> r_Qt + r_Ft
     bind_every: int = 1              # attempt bond creation every N steps
     maxbond_qt: int = 30             # max bonds per Qt
@@ -184,6 +185,21 @@ class Params:
     @property
     def kT(self) -> float:
         return K_B * self.temperature
+
+    @property
+    def D_qt(self) -> float:
+        """Qt diffusion coefficient in the units of the run [nm^2/ns] (from D_qt_um2_per_s)."""
+        return self.D_qt_um2_per_s * 1e-3
+
+    @property
+    def D_ft(self) -> float:
+        """Ft diffusion coefficient in the units of the run [nm^2/ns] (from D_ft_um2_per_s)."""
+        return self.D_ft_um2_per_s * 1e-3
+
+    @property
+    def k_on(self) -> float:
+        """Binding rate per pair in contact at f = 1 in the units of the run [1/ns] (from k_on_per_s)."""
+        return self.k_on_per_s * 1e-9
 
     @property
     def gamma_qt(self) -> float:
@@ -364,7 +380,7 @@ class Params:
             "segments (rate updates)": self.prod_steps // self.rate_update_every if self.rate_update_every else 0,
             "calcium at the pump-out start [uM]": round(self.ca_start_uM, 4),
             "loading f at rest / peak": (round(f_rest, 4), round(f_peak, 4)),
-            "k_on per pair at rest / peak [1/s]": (f"{self.k_on * 1e9 * f_rest:.3g}", f"{self.k_on * 1e9 * f_peak:.3g}"),
+            "k_on per pair at rest / peak [1/s]": (f"{self.k_on_per_s * f_rest:.3g}", f"{self.k_on_per_s * f_peak:.3g}"),
             "k_off per bond at rest / peak [1/s]": (f"{self.k_off_per_s(f_rest):.3g}", f"{self.k_off_per_s(f_peak):.3g}"),
             "p_bind per attempt (f = 1)": self.p_bind,
             "p_break per attempt (max)": self.p_break_max,
@@ -394,6 +410,7 @@ class Params:
             "box volume [um^3]": round(self.volume_um3, 4),
             "density Qt / Ft [1/um^3]": tuple(round(rho, 4) for rho in self.density_per_um3),
             "kT [zJ]": self.kT,
+            "D Qt / Ft [um^2/s]": (self.D_qt_um2_per_s, self.D_ft_um2_per_s),
             "gamma_Qt [ag/ns]": gq,
             "gamma_Ft [ag/ns]": gf,
             "r0 bond [nm]": self.r0,
@@ -576,7 +593,7 @@ class Params:
         durations baseline-influx-pump-out [s], timestep, boundary."""
         rho_qt, rho_ft = self.density_per_um3
         return (f"Qt{_g3(rho_qt)}_Ft{_g3(rho_ft)}_L{box_label(self.box_length)}"
-                f"_kon{self.k_on * 1e9:g}_koff{self.k_off_ca_per_s:g}-{self.k_off_free_per_s:g}"
+                f"_kon{self.k_on_per_s:g}_koff{self.k_off_ca_per_s:g}-{self.k_off_free_per_s:g}"
                 f"{self._anchor_label()}"
                 f"_Ca{self.ca_rest_uM:g}-{self.ca_peak_uM:g}uM_K{self.ca_K_uM:g}"
                 f"_rise{self.ca_rise_s:g}tau{self.ca_tau_s:g}"
@@ -609,12 +626,17 @@ class Params:
     def from_dict(cls, data: dict) -> "Params":
         """Params of a stored run (params.json); runs from before bond_break existed used fix bond/break, runs
         from before bond_geometry existed free bonds.
-        Runs built with particle numbers (n_qt, n_ft) instead of densities are refused: their densities
-        would silently fall back to the defaults."""
+        Runs built with particle numbers (n_qt, n_ft) instead of densities, or with D in nm^2/ns and k_on in 1/ns
+        (D_qt, D_ft, k_on instead of D_qt_um2_per_s, D_ft_um2_per_s, k_on_per_s), are refused: their values would
+        silently fall back to the defaults."""
         missing = [k for k in ("qt_per_um3", "ft_per_um3") if k not in data]
         if missing:
             raise ValueError(f"params.json has no {' and '.join(missing)}: the run was built with particle numbers "
                              "(n_qt, n_ft), before the densities were introduced; build it again")
+        old_units = [k for k in ("D_qt", "D_ft", "k_on") if k in data]
+        if old_units:
+            raise ValueError(f"params.json has {', '.join(old_units)}: the run was built with D in nm^2/ns and k_on "
+                             "in 1/ns, before the inputs D_qt_um2_per_s, D_ft_um2_per_s and k_on_per_s; build it again")
         known = {f.name for f in fields(cls)}
         data = {"bond_break": "longest", "bond_geometry": "free", **data}
         return cls(**{k: v for k, v in data.items() if k in known})

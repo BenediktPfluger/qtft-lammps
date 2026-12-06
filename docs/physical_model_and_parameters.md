@@ -9,7 +9,8 @@ of the current runs:
   HEK293T cells** (`01_simulate_hek.ipynb`) and a **spontaneous network event in a neuron culture**
   (`02_simulate_neurons.ipynb`), and the values derived from them.
 
-Units are those of LAMMPS `units nano` (section 1); the calcium protocol is given in s, 1/s and µM. Parameter names
+Units are those of LAMMPS `units nano` (section 1); the diffusion coefficients are given in µm²/s, the rate constants
+in 1/s and the calcium protocol in s and µM (unit in the field name). Parameter names
 are the fields of `Params` in [`qtft/params.py`](../qtft/params.py), the single source of all values; the LAMMPS
 input is generated from [`template.lmp`](../template.lmp). For the files a run writes, see
 [`repo_structure.md`](repo_structure.md); for the setup, [`install.md`](install.md).
@@ -64,12 +65,14 @@ The radii are effective radii from AlphaFold 3 models of the constructs, measure
 when the calmodulin of the Ft, loaded with Ca²⁺, binds an RS20 peptide of the Qt; in the model this is one bond
 between the two particle centres (sections 4 to 6). Qt–Qt and Ft–Ft pairs never bind.
 
-**Units** (`units nano`; every parameter appears as a physical value, there is no conversion layer):
+**Units** (`units nano`; every parameter appears as a physical value; `Params` takes D in µm²/s and k_on in 1/s and
+converts them for the run: 1 µm²/s = 10⁻³ nm²/ns, 1 s⁻¹ = 10⁻⁹ ns⁻¹):
 
 | Quantity | Unit |
 |---|---|
 | length | nm |
 | time | ns (the calcium protocol and the rates in `Params`: s and 1/s) |
+| diffusion coefficient | nm²/ns in the run (`Params` input: µm²/s) |
 | energy | zJ = 10⁻²¹ J = ag nm²/ns² |
 | force | pN |
 | mass | ag (attogram; irrelevant in overdamped dynamics) |
@@ -119,9 +122,10 @@ Friction and noise satisfy the fluctuation–dissipation relation, so the fix al
 no other integrator or thermostat. The noise is Gaussian (`rng gaussian`). One fix per species (`fix bd_qt Qt
 brownian …`, `fix bd_ft Ft brownian …`) sets its γ.
 
-The diffusion coefficients `D_qt` = 2·10⁻⁴ and `D_ft` = 5·10⁻⁴ nm²/ns are taken over from the earlier ReaDDy model
-of the project. They are ≈ 60 × below Stokes–Einstein in water (≈ 1.2·10⁻² nm²/ns for Qt at 310 K); with
-Stokes–Einstein values the time step would have to be ≈ 60 × smaller for the same stability (below).
+The diffusion coefficients `D_qt_um2_per_s` = 0.2 and `D_ft_um2_per_s` = 0.5 µm²/s (2·10⁻⁴ and 5·10⁻⁴ nm²/ns in the
+run) are taken over from the earlier ReaDDy model of the project. They are ≈ 60 × below Stokes–Einstein in water
+(≈ 12 µm²/s for Qt at 310 K); with Stokes–Einstein values the time step would have to be ≈ 60 × smaller for the same
+stability (below).
 
 ### Rotation (anchored bonds)
 
@@ -327,7 +331,8 @@ Bonds form with `fix bond/create` (Qt–Ft only) between pairs closer than R_bin
 p_on = 1 − exp(−k_on · f · Δt · bind_every)
 ```
 
-with the calmodulin loading f(t) (section 7) and `k_on` = 1.86·10⁻⁶ ns⁻¹ (1860 s⁻¹) at full loading f = 1.
+with the calmodulin loading f(t) (section 7) and `k_on_per_s` = 1860 s⁻¹ (1.86·10⁻⁶ ns⁻¹ in the run) at full loading
+f = 1.
 
 - **Coordination caps:** at most `maxbond_qt` = 30 bonds per Qt and `maxbond_ft` = 10 per Ft. Rings of bonds are
   allowed.
@@ -506,8 +511,8 @@ The same in both variants unless the table says otherwise.
 |---|---|---|
 | `radius_qt` | 26.5 nm | effective Qt radius (53 nm: equivalent diameter of the curated neuron FIB-SEM cages, 54 nm, and the Qt spacing in its agglomerates, 56 nm; until 2026-12-02 27.5 nm) |
 | `radius_ft` | 13.0 nm | effective Ft radius |
-| `D_qt` | 2·10⁻⁴ nm²/ns | Qt diffusion coefficient → γ_Qt = 2.14·10⁴ ag/ns |
-| `D_ft` | 5·10⁻⁴ nm²/ns | Ft diffusion coefficient → γ_Ft = 8.56·10³ ag/ns |
+| `D_qt_um2_per_s` | 0.2 µm²/s (2·10⁻⁴ nm²/ns) | Qt diffusion coefficient → γ_Qt = 2.14·10⁴ ag/ns |
+| `D_ft_um2_per_s` | 0.5 µm²/s (5·10⁻⁴ nm²/ns) | Ft diffusion coefficient → γ_Ft = 8.56·10³ ag/ns |
 | `temperature` | 310 K | k_BT = 4.28 zJ |
 | `timestep` | 500 ns | Δt |
 
@@ -528,7 +533,7 @@ The same in both variants unless the table says otherwise.
 
 | Parameter | Value | Meaning |
 |---|---|---|
-| `k_on` | 1.86·10⁻⁶ ns⁻¹ (1860 s⁻¹) | binding rate per Qt–Ft pair in contact at f = 1 |
+| `k_on_per_s` | 1860 s⁻¹ (1.86·10⁻⁶ ns⁻¹) | binding rate per Qt–Ft pair in contact at f = 1 |
 | `bind_radius` | `None` → 39.5 nm | R_bind = r_Qt + r_Ft |
 | `bind_every` | 1 | binding attempt every step |
 | `maxbond_qt` | 30 | maximum bonds per Qt |
@@ -701,7 +706,7 @@ All other parameters are at their defaults.
 | Symbol | Meaning | Unit | `Params` field |
 |---|---|---|---|
 | r_Qt, r_Ft | particle radii | nm | `radius_qt`, `radius_ft` |
-| D, D_rot | translational, rotational diffusion coefficient | nm²/ns, rad²/ns | `D_qt`, `D_ft` (D_rot derived) |
+| D, D_rot | translational, rotational diffusion coefficient | µm²/s (input; nm²/ns in the run), rad²/ns | `D_qt_um2_per_s`, `D_ft_um2_per_s` (D_rot derived) |
 | γ, γ_rot | translational, rotational friction | ag/ns, zJ ns | derived |
 | k_BT | thermal energy | zJ | `temperature` |
 | Δt | time step | ns | `timestep` |
@@ -715,7 +720,7 @@ All other parameters are at their defaults.
 | δ | RMS wobble of both attachment points | nm | `anchor_wobble_nm` |
 | share | part of δ² from the Qt end | – | `anchor_wobble_share_qt` |
 | R_bind | binding distance | nm | `bind_radius` |
-| k_on | binding rate per pair in contact at f = 1 | 1/ns | `k_on` |
+| k_on | binding rate per pair in contact at f = 1 | 1/s (input; 1/ns in the run) | `k_on_per_s` |
 | k_off,Ca, k_off,free | unbinding rates per bond | 1/s | `k_off_ca_per_s`, `k_off_free_per_s` |
 | κ, k_D, k_a | intrinsic, diffusion-limited and overall association rate constants | M⁻¹ s⁻¹ | measured (`binding_rate`) |
 | Ca, f | calcium, calmodulin loading | µM, – | `ca_rest_uM`, `ca_peak_uM` |

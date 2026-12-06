@@ -106,7 +106,7 @@ def template_values(p: Params, replica: int, seeds: dict) -> dict:
         "ca_rise_amp": p.ca_peak_uM - p.ca_rest_uM if p.ca_rise_s > 0 else 0.0,
         "ca_rate_on": p.ca_rate_on_per_s if p.ca_rise_s > 0 else 0.0,
         "ca_K": p.ca_K_uM, "ca_hill": p.ca_hill,
-        "k_on_per_s": p.k_on * 1e9, "k_off_ca": p.k_off_ca_per_s, "k_off_free": p.k_off_free_per_s,
+        "k_on_per_s": p.k_on_per_s, "k_off_ca": p.k_off_ca_per_s, "k_off_free": p.k_off_free_per_s,
         "break_every": p.break_every, "bond_break": p.bond_break,
         "load_plugin": int(plugin is not None), "plugin_path": plugin or "none",
         "n_segments": p.prod_steps // p.rate_update_every, "segment_steps": p.rate_update_every,

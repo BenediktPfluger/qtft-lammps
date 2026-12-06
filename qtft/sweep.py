@@ -1,6 +1,6 @@
 """Parameter sweeps: one run per combination of parameter values (grid).
 
-`build_sweep(p, {"temperature": [300, 310], "k_on": [1e-6, 2e-6]}, "T_kon")` builds 2 x 2 runs from the
+`build_sweep(p, {"temperature": [300, 310], "k_on_per_s": [1000, 2000]}, "T_kon")` builds 2 x 2 runs from the
 base parameters `p` in <data_dir>/sweeps/T_kon/<label>/ and writes sweep.json. All variants keep the
 master seed of `p`, so replica i of every variant uses the same random numbers (common random numbers:
 differences between variants come from the parameters, not from noise).
