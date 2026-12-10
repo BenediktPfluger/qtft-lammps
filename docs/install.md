@@ -248,8 +248,8 @@ The EM data are not in git; copy them into `qtft-EMcomparison/data/` (which file
 - **To build the references** (and for those pages, the viewer and the video): also the raw data
   `data/<dataset>/raw/` (about 3 GB: HEK FIB-SEM 0.8 GB, neuron FIB-SEM 2.3 GB, SEM images under 1 MB); the
   references are then built with its notebooks `01`, `02` and `03b` (its `README.md`).
-- **For the manuscript figures** (last section of a run's `em_comparison.ipynb`): the SEM raw data and, from a clone of
-  the manuscript repository, the FIB-SEM inputs, once: `qtft_em.manuscript.import_em_inputs("<path of the clone>")`.
+- **For the manuscript figures** (last section of a run's `em_comparison.ipynb`): the raw data of all
+  datasets, also of the baseline neuron (`data/neuron_baseline/raw/`, 0.8 GB).
 
 ## 7. Set up VS Code
 
