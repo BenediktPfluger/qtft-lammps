@@ -34,8 +34,9 @@ lrz_local.json
 lammps_plugins/*/build/
 lammps_plugins/*/*.so
 
-# docs: only install.md, repo_structure.md and physical_model_and_parameters.md are published; the rest stays local
+# docs: only install.md, repo_structure.md, physical_model_and_parameters.md and references.md are published; the rest stays local
 docs/*
 !docs/install.md
 !docs/repo_structure.md
 !docs/physical_model_and_parameters.md
+!docs/references.md

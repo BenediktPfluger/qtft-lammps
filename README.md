@@ -68,6 +68,7 @@ ensemble and sweep runs. `data_dir` sets another output folder, `group` another 
 | Path | Purpose |
 |---|---|
 | `01_simulate_hek.ipynb` | HEK293T cells (optoCRAC cycle): set all parameters, build the LAMMPS input, run (locally or on LRZ), monitor; parameter sweeps, quick look, performance measurement, force-constant sweep |
+| `01_simulate_hek_new_parameters.ipynb` | `01_simulate_hek.ipynb` with a newer parameter set (diffusion, force constants, binding rates, 1:10 Qt:Ft) |
 | `02_simulate_neurons.ipynb` | the same for neurons: one spontaneous calcium event instead of the HEK293T optoCRAC cycle |
 | `03_compare_runs.ipynb` | the work across runs: index of all runs, comparison of runs (`compare_report`, free vs anchored), EM comparison of several runs, notebooks for runs built before |
 | `qtft/notebook_templates/` | the notebooks of every run, written to `<run>/notebooks/` by `build_run`: `analysis.ipynb` (ensemble statistics, full report, Qt spatial statistics, EM export), `animation.ipynb` (video, `rep_XX/animation/`), `em_comparison.ipynb` (all EM datasets, summary); `sweep_analysis.ipynb` for a sweep |
@@ -76,6 +77,7 @@ ensemble and sweep runs. `data_dir` sets another output folder, `group` another 
 | `docs/install.md` | installation: WSL, Ubuntu, conda, LAMMPS, VS Code on this PC; SSH and LAMMPS on LRZ |
 | `docs/repo_structure.md` | folder structure, every input and output file of a run, and every figure with its panels |
 | `docs/physical_model_and_parameters.md` | the physical model (dynamics, interactions, anchored bonds, binding, unbinding, calcium control) with its equations, and the parameters of the current runs |
+| `docs/references.md` | references for a materials and methods section |
 | `environment.yml` | the conda environment `lammps` (compilers, MPI, Python packages, OVITO, ffmpeg, pytest, nbstripout) |
 | `template.lmp` | the LAMMPS input template (model structure, `{{placeholders}}`, no numbers) |
 | `lammps_plugins/qtft_styles/` | LAMMPS plugin `qtftstyles.so` with the project's own styles: `fix bond/break/random`, `bond_style harmonic/anchor` (C++ source, `build.sh`; the built `.so` is not committed) |

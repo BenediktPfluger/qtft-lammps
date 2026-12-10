@@ -25,6 +25,7 @@ of a run, `<run>/notebooks/analysis.ipynb` (analysis); comparisons of several ru
 ```
 qtft-lammps/
 ├── 01_simulate_hek.ipynb     set parameters, build, run, monitor, sweeps, benchmark (HEK293T optoCRAC cycle)
+├── 01_simulate_hek_new_parameters.ipynb   the same with a newer parameter set
 ├── 02_simulate_neurons.ipynb the same for one spontaneous calcium event in neurons
 ├── 03_compare_runs.ipynb     index of all runs, comparison of runs, EM comparison of several runs, notebooks of old runs
 ├── qtft/                     the Python package (all code; modules: see the README)
@@ -38,6 +39,7 @@ qtft-lammps/
 ├── docs/
 │   ├── install.md            installation on this PC and on LRZ
 │   ├── physical_model_and_parameters.md   the physical model and the parameters of the current runs
+│   ├── references.md         references for a materials and methods section
 │   └── repo_structure.md     this page
 ├── environment.yml           conda environment "lammps"
 ├── pytest.ini                pytest settings   gitignored
