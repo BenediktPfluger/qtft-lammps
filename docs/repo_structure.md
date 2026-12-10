@@ -73,6 +73,9 @@ runs/
 │       │   └── animation/           only after animate()
 │       ├── em_export/               only after em_export_run(): all replicas pooled
 │       ├── em_comparison/           only after the comparison with EM data (notebooks/em_comparison, qtft-EMcomparison)
+│       ├── manuscript_figures/
+│       │   ├── simulation_data/     only after manuscript_export(): data for the manuscript figures
+│       │   └── Figure_simulation_*/    the manuscript figures (notebooks/em_comparison, qtft-EMcomparison)
 │       └── analysis/                only after the analysis
 │           ├── *.csv, *.json, ensemble_series.npz, summary_table.tex, report.pdf
 │           └── figures/
@@ -217,8 +220,9 @@ cancelled one to `stopped`. `stop()` fetches the status files first and never ov
 For an LRZ run it first checks `job.slurm` and the connection, so a failing submission changes nothing. Then it
 removes their old outputs (logs, dumps, `rdf.dat`, histograms, `final.data`, `pid`, `em_export/`,
 `animation/`; on LRZ as well), the files in the run's `analysis/` folder, the pooled `<run>/em_export/` and
-the EM comparison `<run>/em_comparison/`, which were computed from them; `analysis/figures/` stays until the
-next `make_report()`. To repeat a whole run, build it again with `build_run(p, overwrite=True)`.
+the EM comparison `<run>/em_comparison/` and `<run>/manuscript_figures/simulation_data/`, which were computed from
+them; `analysis/figures/` stays until the next `make_report()`, the rest of `manuscript_figures/` stays as well.
+To repeat a whole run, build it again with `build_run(p, overwrite=True)`.
 
 ---
 
@@ -533,6 +537,24 @@ empty), the agglomerates at the end of the influx (`agglomerates_influx_end.csv`
 ---
 
 ## 7. Other outputs
+
+### Manuscript figure data `manuscript_figures/simulation_data/`
+
+Only after `manuscript_export(run_dir)`: what the manuscript figures (drawn by qtft-EMcomparison) need from the
+trajectory, besides `em_export/`. All replicas must be `done` and pass the checks of the EM export (below), otherwise
+`ExportError` is raised and nothing is written.
+
+| File | Content |
+|---|---|
+| `snapshots.csv` | all particles of the first replica at the snapshot times: `time_s, step, particle_id, species` (Qt, Ft)`, x_nm, y_nm, z_nm` (in the box, wrapped if periodic, rounded to 1e-3 nm)`, n_bonds` (0 = free). Default times: end of the baseline, 5 s into the influx (at most its middle), end of the influx; `times_s=[...]` sets others. Each is the last saved frame at or before that time |
+| `coordination.csv` | particles per number of bonds at the end of the influx: `replica, species, n_bonds, n_particles` |
+| `calcium.csv` | `time_s, calcium_uM, loading` over the production |
+| `metadata.json` | source run, snapshot steps and times, frame of the coordination, box, `model` (radii, r0, rates, wobble, densities, influx times), meaning of the columns, checks per replica, all parameters |
+
+The figures themselves are made by section 4 of `notebooks/em_comparison.ipynb`
+(`qtft_em.manuscript.manuscript_figures`) in `manuscript_figures/Figure_simulation_HEK/`,
+`Figure_simulation_neuron_FIB-SEM/` and `Figure_simulation_neuron_SEM/` (files: `docs/repo_structure.md` of
+qtft-EMcomparison).
 
 ### EM export `em_export/`
 

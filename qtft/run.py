@@ -96,6 +96,7 @@ def _clear_outputs(reps: list[Path]) -> None:
                 path.unlink()
         shutil.rmtree(run / "em_export", ignore_errors=True)             # pooled export of the run
         shutil.rmtree(run / "em_comparison", ignore_errors=True)         # EM comparison made from that export
+        shutil.rmtree(run / "manuscript_figures" / "simulation_data", ignore_errors=True)   # figures stay
 
 
 def _lrz(params: dict) -> bool:

@@ -213,8 +213,8 @@ def submit(target: Path, p: Params, reps: list[Path]) -> str:
     remote = remote_dir(target, p)
     ssh(f"test -x {LRZ['lmp']} || {{ echo 'LAMMPS not found on LRZ: {LRZ['lmp']} (docs/install.md, part B)' >&2; exit 1; }}"
         f" && mkdir -p {remote}")
-    _rsync("--exclude=analysis/", "--exclude=notebooks/", "--exclude=launcher.*", f"--exclude={JOB_FILE}",
-           f"{target}/", f"{LRZ['host']}:{remote}/")
+    _rsync("--exclude=analysis/", "--exclude=notebooks/", "--exclude=manuscript_figures/", "--exclude=launcher.*",
+           f"--exclude={JOB_FILE}", f"{target}/", f"{LRZ['host']}:{remote}/")
     lines = (target / "replicas.txt").read_text().split()
     tasks = [lines.index(rep.relative_to(target).as_posix()) + 1 for rep in reps]
     # outputs of an earlier attempt: a new log would be skipped by the appending fetch while it is shorter
