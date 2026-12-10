@@ -8,7 +8,7 @@ qtft). Everything that needs the trajectory or the parameters of the run is prep
   and end of the influx, each the last frame at or before that time.
 - coordination.csv: particles per number of bonds at the end of the influx, per replica and species.
 - calcium.csv: calcium and calmodulin loading over the production.
-- metadata.json: frames, the values of the model panel (sizes, r0, rates, wobble) and all parameters.
+- metadata.json: frames, the values of the model panel (sizes, r0, rates, wobble), all parameters and the qtft commits (run built, exported).
 
 All replicas must be finished and pass the checks of export.py (counts, fragments, bond lengths, unwrap, same frame),
 otherwise ExportError is raised and nothing is written. No matplotlib here.
@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .build import git_info
 from .export import ExportError, check_run, frame_text
 from .params import Params
 from .read import dump_steps, read_bonds, read_dump
@@ -112,6 +113,7 @@ def _calcium(p: Params) -> pd.DataFrame:
 
 def _metadata(p: Params, run_dir: Path, rep_dirs: list[Path], steps: list[int], end_step: int,
               checked: list[dict]) -> dict:
+    built = json.loads((run_dir / "params.json").read_text()).get("git")
     return {
         "source_run": f"{run_dir.parent.name}/{run_dir.name}",
         "run_name": run_dir.name,
@@ -139,6 +141,7 @@ def _metadata(p: Params, run_dir: Path, rep_dirs: list[Path], steps: list[int], 
             "calcium.csv": {"loading": "calmodulin loading f (0 to 1)"},
         },
         "checks": {r["name"]: {k: r[k] for k in ("bond_check", "unwrap_check", "fragment_check")} for r in checked},
+        "qtft_commits": {"run_built": built, "exported": git_info()},
         "parameters": p.to_dict(),
     }
 

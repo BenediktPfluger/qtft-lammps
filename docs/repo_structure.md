@@ -549,7 +549,7 @@ trajectory, besides `em_export/`. All replicas must be `done` and pass the check
 | `snapshots.csv` | all particles of the first replica at the snapshot times: `time_s, step, particle_id, species` (Qt, Ft)`, x_nm, y_nm, z_nm` (in the box, wrapped if periodic, rounded to 1e-3 nm)`, n_bonds` (0 = free). Default times: end of the baseline, 5 s into the influx (at most its middle), end of the influx; `times_s=[...]` sets others. Each is the last saved frame at or before that time |
 | `coordination.csv` | particles per number of bonds at the end of the influx: `replica, species, n_bonds, n_particles` |
 | `calcium.csv` | `time_s, calcium_uM, loading` over the production |
-| `metadata.json` | source run, snapshot steps and times, frame of the coordination, box, `model` (radii, r0, rates, wobble, densities, influx times), meaning of the columns, checks per replica, all parameters |
+| `metadata.json` | source run, snapshot steps and times, frame of the coordination, box, `model` (radii, r0, rates, wobble, densities, influx times), meaning of the columns, checks per replica, all parameters, `qtft_commits` (qtft version when the run was built and when it was exported) |
 
 The figures themselves are made by section 4 of `notebooks/em_comparison.ipynb`
 (`qtft_em.manuscript.manuscript_figures`) in `manuscript_figures/Figure_simulation_HEK/`,
