@@ -1,8 +1,8 @@
 """Export the frame at the end of the calcium influx for the comparison with electron microscopy (qtft-EMcomparison:
 3D FIB-SEM and virtual 2D SEM sections).
 
-Frame, checks and clusters come from export.py: the last traj.dump frame at or before Params.influx_end_step,
-clusters from the bond graph numbered by size within a replica, every replica checked before anything is written.
+Frame, checks and clusters come from export.py: the last traj.dump frame at or before Params.influx_end_step
+(or at or before time_s, a chosen time since the production start), clusters from the bond graph numbered by size within a replica, every replica checked before anything is written.
 
 Only encapsulins (Qt) are exported (ferritin is below EM resolution), but ferritin defines the cluster
 connectivity (Qt-Ft-Qt bridges): the clusters are the true 3D clusters, connected components of the bond graph
@@ -40,7 +40,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from .export import ExportError, check_replica, check_run, counts, frame_text, pool
+from .export import ExportError, check_replica, check_run, counts, frame_text, pool, target_step
 from .params import Params
 from .structure import WALL_TOUCH
 
@@ -163,7 +163,7 @@ def _replica(rep_dir: Path, checked: dict, p: Params) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ metadata
-def _metadata(p: Params, reps: list[dict], table: pd.DataFrame, run_dir: Path) -> dict:
+def _metadata(p: Params, reps: list[dict], table: pd.DataFrame, run_dir: Path, time_s: float | None) -> dict:
     """Metadata of one replica (reps of length 1, table of the replica) or of the pooled run."""
     pooled = "replica" in table.columns
     box = [float(v) for v in p.box]
@@ -186,12 +186,13 @@ def _metadata(p: Params, reps: list[dict], table: pd.DataFrame, run_dir: Path) -
         "n_replicas": len(reps),
         "replicas": [r["name"] for r in reps],
         "source_trajectories": [r["source"] for r in reps],
-        "frame": frame_text(p),
+        "frame": frame_text(p, time_s),
+        "requested_time_s": time_s,                                  # None: end of the influx
         "step": step, "time_s": step * p.timestep * 1e-9,           # production step and time since its start
         "influx_end_step": int(p.influx_end_step),
         "influx_end_time_s": p.influx_end_step * p.timestep * 1e-9,
-        "frame_gap_steps": int(p.influx_end_step - step),
-        "frame_gap_s": (p.influx_end_step - step) * p.timestep * 1e-9,
+        "frame_gap_steps": int(target_step(p, time_s) - step),      # to the end of the influx or time_s
+        "frame_gap_s": (target_step(p, time_s) - step) * p.timestep * 1e-9,
         "boundary": p.boundary,
         "periodic": p.periodic,
         "wall_touch_nm": None if p.periodic else WALL_TOUCH,
@@ -259,40 +260,41 @@ def _check_plot(table: pd.DataFrame, box, out: Path, name: str, periodic: bool) 
     plt.close(fig)
 
 
-def _write_replica(rep_dir: Path, rep: dict, p: Params, plot: bool) -> Path:
+def _write_replica(rep_dir: Path, rep: dict, p: Params, plot: bool, time_s: float | None) -> Path:
     out = rep_dir / OUT_SUBDIR
-    _write(out, rep["table"], _metadata(p, [rep], rep["table"], rep_dir.parent))
+    _write(out, rep["table"], _metadata(p, [rep], rep["table"], rep_dir.parent, time_s))
     if plot:
         _check_plot(rep["table"], [float(v) for v in p.box], out, rep["name"], p.periodic)
     return out
 
 
 # ------------------------------------------------------------------------------------------------ public
-def em_export(rep_dir: str | Path, plot: bool = True) -> Path:
+def em_export(rep_dir: str | Path, plot: bool = True, time_s: float | None = None) -> Path:
     """Export one replica to <rep>/em_export/ (qt_positions.csv, metadata.json, check_projections.png). For
     checking a single replica; does not require it to be finished. The comparison uses the pooled run export
-    (em_export_run)."""
+    (em_export_run). time_s: as there."""
     rep_dir = Path(rep_dir).expanduser()
     p = Params.load(rep_dir.parent / "params.json")
-    rep = _replica(rep_dir, check_replica(rep_dir, p), p)
-    return _write_replica(rep_dir, rep, p, plot)
+    rep = _replica(rep_dir, check_replica(rep_dir, p, time_s), p)
+    return _write_replica(rep_dir, rep, p, plot, time_s)
 
 
-def em_export_run(run_dir: str | Path, plot: bool = True) -> Path:
+def em_export_run(run_dir: str | Path, plot: bool = True, time_s: float | None = None) -> Path:
     """Export every replica of a run (<rep>/em_export/) and pool them in <run>/em_export/: the Qt table with a
     `replica` column, `label_in_replica`, `cluster_in_replica` and run-wide `cluster` / `label` IDs, and the run
     metadata (pooled counts and checks, per-replica summaries). Returns <run>/em_export/.
 
     All replicas must be finished and pass all checks; otherwise ExportError is raised and nothing is written.
-    Works with a single replica."""
+    Works with a single replica. time_s: the frame at or before this time [s since the production start] instead
+    of the end of the influx (None); recorded as requested_time_s in the metadata."""
     run_dir = Path(run_dir).expanduser()
-    p, rep_dirs, checked = check_run(run_dir)                      # all checks before anything is written
+    p, rep_dirs, checked = check_run(run_dir, time_s)                     # all checks before anything is written
     reps = [_replica(rep_dir, c, p) for rep_dir, c in zip(rep_dirs, checked)]
     pooled = pool([(r["name"], r["table"].rename(columns={"label": "label_in_replica"})) for r in reps])
     pooled = pooled[POOLED_COLUMNS]
 
     for rep_dir, r in zip(rep_dirs, reps):
-        _write_replica(rep_dir, r, p, plot)
+        _write_replica(rep_dir, r, p, plot, time_s)
     out = run_dir / OUT_SUBDIR
-    _write(out, pooled, _metadata(p, reps, pooled, run_dir))
+    _write(out, pooled, _metadata(p, reps, pooled, run_dir, time_s))
     return out

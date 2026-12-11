@@ -546,10 +546,10 @@ trajectory, besides `em_export/`. All replicas must be `done` and pass the check
 
 | File | Content |
 |---|---|
-| `snapshots.csv` | all particles of the first replica at the snapshot times: `time_s, step, particle_id, species` (Qt, Ft)`, x_nm, y_nm, z_nm` (in the box, wrapped if periodic, rounded to 1e-3 nm)`, n_bonds` (0 = free). Default times: end of the baseline, 5 s into the influx (at most its middle), end of the influx; `times_s=[...]` sets others. Each is the last saved frame at or before that time |
-| `coordination.csv` | particles per number of bonds at the end of the influx: `replica, species, n_bonds, n_particles` |
+| `snapshots.csv` | all particles of the first replica at the snapshot times: `time_s, step, particle_id, species` (Qt, Ft)`, x_nm, y_nm, z_nm` (in the box, wrapped if periodic, rounded to 1e-3 nm)`, n_bonds` (0 = free). Default times: end of the baseline, 5 s into the influx (at most halfway to the export time), end of the influx or `time_s`; `times_s=[...]` sets others. Each is the last saved frame at or before that time |
+| `coordination.csv` | particles per number of bonds at the end of the influx (or at `time_s`, the same frame as the EM export): `replica, species, n_bonds, n_particles` |
 | `calcium.csv` | `time_s, calcium_uM, loading` over the production |
-| `metadata.json` | source run, snapshot steps and times, frame of the coordination, box, `model` (radii, r0, rates, wobble, densities, influx times), meaning of the columns, checks per replica, all parameters, `qtft_commits` (qtft version when the run was built and when it was exported) |
+| `metadata.json` | source run, snapshot steps and times, `requested_time_s` (`time_s`; null = end of the influx), frame of the coordination, box, `model` (radii, r0, rates, wobble, densities, influx times), meaning of the columns, checks per replica, all parameters, `qtft_commits` (qtft version when the run was built and when it was exported) |
 
 The figures themselves are made by section 4 of `notebooks/em_comparison.ipynb`
 (`qtft_em.manuscript.manuscript_figures`) in `manuscript_figures/Figure_simulation_HEK/`,
@@ -559,7 +559,9 @@ qtft-EMcomparison).
 ### EM export `em_export/`
 
 Only after `em_export_run(run_dir)` (analysis, section 4): the frame at the end of the influx (the last `traj.dump`
-frame at or before it, the run end without an influx; the same frame as for `fibsem_comparison`) for the comparison
+frame at or before it, the run end without an influx; the same frame as for `fibsem_comparison`), or with
+`time_s=...` the last frame at or before that time since the production start (`TIME_S` in `em_comparison.ipynb`;
+the folder holds one export, of the time last chosen), for the comparison
 with electron microscopy in the package qtft-EMcomparison (3D FIB-SEM and virtual 2D SEM sections). Every replica
 is exported to `rep_XX/em_export/`, and all replicas pooled to `<run>/em_export/`. `em_export(rep_dir)` exports a
 single replica, also an unfinished one, for checking.
@@ -592,7 +594,7 @@ and no file is written:
 | File | Content | Written by |
 |---|---|---|
 | `qt_positions.csv` | one row per encapsulin: `label, particle_id, x_nm, y_nm, z_nm, x_unwrapped_nm, y_unwrapped_nm, z_unwrapped_nm, radius_nm, cluster` (by size, 1 = largest)`, cluster_size_qt, cluster_size_particles` (incl. Ft)`, is_clustered, spans` (axes, empty = none)`, percolating, touches_wall, wall_gap_nm` (empty in a periodic box); pooled additionally `replica, label_in_replica, cluster_in_replica`, with `label` and `cluster` run-wide | `em_export_run()`, `em_export()` |
-| `metadata.json` | source run and `source_trajectories` (relative to `runs/`), frame (`frame` in words, `step`, `time_s` since the production start, `influx_end_step`, gap to it), `boundary`, `periodic`, `wall_touch_nm`, `wall_stiffness`, `wall_leaks`, box size, origin and volume, `coordinates` (how the positions are given), `unwrap_method`, `position_resolution_nm`, Qt radius and diameter, Qt per replica and per µm³, counts (encapsulins, clustered, free, clusters, percolating, touching a wall, largest cluster with and without Ft, size histogram), `columns` (meaning of every CSV column, worded for a periodic box or walls), `checks` (per replica: wrap — centres wrapped back into the box and how far they were outside —, bond, unwrap and fragment checks), `per_replica` counts and wall leaks, all parameters | `em_export_run()`, `em_export()` |
+| `metadata.json` | source run and `source_trajectories` (relative to `runs/`), frame (`frame` in words, `requested_time_s` (null = end of the influx), `step`, `time_s` since the production start, `influx_end_step`, `frame_gap_*` to the end of the influx or the requested time), `boundary`, `periodic`, `wall_touch_nm`, `wall_stiffness`, `wall_leaks`, box size, origin and volume, `coordinates` (how the positions are given), `unwrap_method`, `position_resolution_nm`, Qt radius and diameter, Qt per replica and per µm³, counts (encapsulins, clustered, free, clusters, percolating, touching a wall, largest cluster with and without Ft, size histogram), `columns` (meaning of every CSV column, worded for a periodic box or walls), `checks` (per replica: wrap — centres wrapped back into the box and how far they were outside —, bond, unwrap and fragment checks), `per_replica` counts and wall leaks, all parameters | `em_export_run()`, `em_export()` |
 | `check_projections.png` | x–y, x–z and y–z projections of the encapsulins in the box (free grey, clusters coloured, percolating black), box or walls dashed; per replica only | `em_export_run()`, `em_export()` |
 
 With walls, `touches_wall` means a particle surface (Qt or Ft) of the cluster within 5 nm of a face (`wall_gap_nm`:

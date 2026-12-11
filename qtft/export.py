@@ -3,7 +3,8 @@
 The export takes the frame at the end of the calcium influx: the last traj.dump frame at or before
 Params.influx_end_step (the run end without an influx), the end of the agglomeration phase before the
 pump-out drives the deagglomeration. It is the same frame as for the agglomerate distributions
-(structure.agglomerate_volumes_run).
+(structure.agglomerate_volumes_run). time_s [s since the production start] chooses another time instead: the last
+traj.dump frame at or before it (e.g. 30 s into a longer influx, to compare with a cell fixed then).
 
 Clusters are the connected components of the bond graph (ground truth, no distance-based clustering),
 including ferritin (Qt-Ft-Qt bridges), numbered by size within a replica (1 = largest; ties by the smallest
@@ -51,16 +52,30 @@ def done(rep: Path) -> bool:
     return (rep / "status").exists() and (rep / "status").read_text().strip() == "done"
 
 
-def export_step(rep_dir: Path, p: Params) -> int:
-    """Last traj.dump step at or before the end of the influx."""
-    before = [s for s in dump_steps(rep_dir / "traj.dump") if s <= p.influx_end_step]
+def target_step(p: Params, time_s: float | None = None) -> int:
+    """Production step of the export: the end of the influx (time_s None) or time_s [s since the production start]."""
+    if time_s is None:
+        return int(p.influx_end_step)
+    end = p.prod_steps * p.timestep * 1e-9
+    if not 0 <= time_s <= end * (1 + 1e-9):
+        raise ValueError(f"export time {time_s:g} s is outside the production (0 to {end:g} s)")
+    return min(int(round(time_s * 1e9 / p.timestep)), p.prod_steps)
+
+
+def export_step(rep_dir: Path, p: Params, time_s: float | None = None) -> int:
+    """Last traj.dump step at or before the end of the influx (or time_s, see target_step)."""
+    target = target_step(p, time_s)
+    before = [s for s in dump_steps(rep_dir / "traj.dump") if s <= target]
     if not before:
-        raise ExportError(f"{rep_dir.name}: no traj.dump frame at or before step {p.influx_end_step}")
+        raise ExportError(f"{rep_dir.name}: no traj.dump frame at or before step {target}")
     return max(before)
 
 
-def frame_text(p: Params) -> str:
+def frame_text(p: Params, time_s: float | None = None) -> str:
     """The exported frame in words (for the metadata)."""
+    if time_s is not None:
+        return (f"chosen time: last traj.dump frame at or before production step {target_step(p, time_s)} "
+                f"(t = {time_s:g} s)")
     if p.t_influx_s > 0:
         return (f"end of the influx: last traj.dump frame at or before production step {p.influx_end_step} "
                 f"(t = {p.influx_end_step * p.timestep * 1e-9:g} s)")
@@ -90,8 +105,8 @@ def counts(table: pd.DataFrame) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ one replica
-def check_replica(rep_dir: Path, p: Params) -> dict:
-    """Read, check and tabulate the export frame of one replica (nothing is written).
+def check_replica(rep_dir: Path, p: Params, time_s: float | None = None) -> dict:
+    """Read, check and tabulate the export frame of one replica (nothing is written); time_s: see target_step.
 
     Returns a dict with name, step, source (traj.dump relative to runs/), the checks (bond_check,
     unwrap_check, fragment_check) and `qt`: one row per encapsulin, ordered by particle ID, with
@@ -100,7 +115,7 @@ def check_replica(rep_dir: Path, p: Params) -> dict:
     percolating, touches_wall and wall_gap_nm (with walls: smallest surface-face gap over all particles of
     the cluster; periodic: False and NaN). Raises ExportError on a failed check."""
     name = rep_dir.name
-    step = export_step(rep_dir, p)
+    step = export_step(rep_dir, p, time_s)
     a_step, atoms = next(read_dump(rep_dir / "traj.dump", start=step))
     if a_step != step:
         raise ExportError(f"{name}: traj.dump frame {step} could not be read (got {a_step})")
@@ -206,8 +221,9 @@ def check_replica(rep_dir: Path, p: Params) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ whole run
-def check_run(run_dir: Path) -> tuple[Params, list[Path], list[dict]]:
-    """Params, replica folders and check_replica() of every replica of a run, all at the same frame.
+def check_run(run_dir: Path, time_s: float | None = None) -> tuple[Params, list[Path], list[dict]]:
+    """Params, replica folders and check_replica() of every replica of a run, all at the same frame (time_s: see
+    target_step).
 
     The run must be fetched (LRZ) and every replica finished; any failed check raises ExportError before
     the calling export writes anything."""
@@ -219,7 +235,7 @@ def check_run(run_dir: Path) -> tuple[Params, list[Path], list[dict]]:
     unfinished = [r.name for r in rep_dirs if not done(r)]
     if unfinished:
         raise ExportError(f"replicas not finished: {', '.join(unfinished)} - export stopped, nothing written")
-    reps = [check_replica(r, p) for r in rep_dirs]
+    reps = [check_replica(r, p, time_s) for r in rep_dirs]
     steps = {r["name"]: r["step"] for r in reps}
     if len(set(steps.values())) != 1:
         raise ExportError(f"replicas exported at different frames: {steps}")

@@ -7,6 +7,8 @@ qtft). Everything that needs the trajectory or the parameters of the run is prep
   wrapped into [0, L)) and the number of bonds. Default times: end of the baseline, SNAPSHOT_INFLUX_S into the influx
   and end of the influx, each the last frame at or before that time.
 - coordination.csv: particles per number of bonds at the end of the influx, per replica and species.
+time_s chooses another export time instead of the end of the influx (as em_export_run; both must use the same):
+coordination.csv is then at that time and the default snapshots end there.
 - calcium.csv: calcium and calmodulin loading over the production.
 - metadata.json: frames, the values of the model panel (sizes, r0, rates, wobble), all parameters and the qtft commits (run built, exported).
 
@@ -23,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from .build import git_info
-from .export import ExportError, check_run, frame_text
+from .export import ExportError, check_run, frame_text, target_step
 from .params import Params
 from .read import dump_steps, read_bonds, read_dump
 
@@ -36,12 +38,13 @@ SPECIES = {1: "Qt", 2: "Ft"}
 __all__ = ["manuscript_export"]
 
 
-def _default_times(p: Params) -> list[float]:
-    """End of the baseline, SNAPSHOT_INFLUX_S into the influx (at most its middle), end of the influx [s]."""
-    end = p.influx_end_step * p.timestep * 1e-9
-    if p.t_influx_s <= 0:
-        return [0.0, end]
-    return [p.t_on_s, p.t_on_s + min(SNAPSHOT_INFLUX_S, p.t_influx_s / 2), end]
+def _default_times(p: Params, time_s: float | None = None) -> list[float]:
+    """End of the baseline, SNAPSHOT_INFLUX_S into the influx (at most the middle up to the end), end of the influx
+    or time_s [s]."""
+    end = target_step(p, time_s) * p.timestep * 1e-9
+    if p.t_influx_s <= 0 or end <= p.t_on_s:
+        return [0.0, end] if end > 0 else [0.0]
+    return [p.t_on_s, p.t_on_s + min(SNAPSHOT_INFLUX_S, (min(end, p.t_off_s) - p.t_on_s) / 2), end]
 
 
 def _snapshot_steps(rep_dir: Path, p: Params, times_s) -> list[int]:
@@ -112,7 +115,7 @@ def _calcium(p: Params) -> pd.DataFrame:
 
 
 def _metadata(p: Params, run_dir: Path, rep_dirs: list[Path], steps: list[int], end_step: int,
-              checked: list[dict]) -> dict:
+              checked: list[dict], time_s: float | None) -> dict:
     built = json.loads((run_dir / "params.json").read_text()).get("git")
     return {
         "source_run": f"{run_dir.parent.name}/{run_dir.name}",
@@ -120,7 +123,8 @@ def _metadata(p: Params, run_dir: Path, rep_dirs: list[Path], steps: list[int], 
         "replicas": [r.name for r in rep_dirs],
         "snapshots": {"replica": rep_dirs[0].name, "steps": steps,
                       "times_s": [round(s * p.timestep * 1e-9, 9) for s in steps]},
-        "coordination": {"frame": frame_text(p), "step": end_step, "time_s": end_step * p.timestep * 1e-9},
+        "requested_time_s": time_s,                         # None: end of the influx
+        "coordination": {"frame": frame_text(p, time_s), "step": end_step, "time_s": end_step * p.timestep * 1e-9},
         "boundary": p.boundary,
         "periodic": p.periodic,
         "box_size_xyz_nm": [float(v) for v in p.box],
@@ -146,17 +150,18 @@ def _metadata(p: Params, run_dir: Path, rep_dirs: list[Path], steps: list[int], 
     }
 
 
-def manuscript_export(run_dir: str | Path, times_s=None) -> Path:
+def manuscript_export(run_dir: str | Path, times_s=None, time_s: float | None = None) -> Path:
     """Write the simulation data of the manuscript figures to <run>/manuscript_figures/simulation_data/ and return
     that folder. times_s: times of the snapshots [s] (None: end of the baseline, 5 s into the influx, end of the
-    influx); every time takes the last saved frame at or before it."""
+    influx or time_s); every time takes the last saved frame at or before it. time_s: export time [s since the
+    production start] of coordination.csv, the same as for em_export_run (None: end of the influx)."""
     run_dir = Path(run_dir).expanduser().resolve()
-    p, rep_dirs, checked = check_run(run_dir)              # all checks before anything is written
+    p, rep_dirs, checked = check_run(run_dir, time_s)            # all checks before anything is written
     end_step = checked[0]["step"]
-    steps = _snapshot_steps(rep_dirs[0], p, _default_times(p) if times_s is None else list(times_s))
+    steps = _snapshot_steps(rep_dirs[0], p, _default_times(p, time_s) if times_s is None else list(times_s))
     snapshots = pd.concat([_snapshot(rep_dirs[0], p, s) for s in steps], ignore_index=True)
     coordination = pd.concat([_coordination(r, end_step) for r in rep_dirs], ignore_index=True)
-    meta = _metadata(p, run_dir, rep_dirs, steps, end_step, checked)
+    meta = _metadata(p, run_dir, rep_dirs, steps, end_step, checked, time_s)
 
     out = run_dir / OUT_SUBDIR
     out.mkdir(parents=True, exist_ok=True)
