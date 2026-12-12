@@ -75,7 +75,7 @@ runs/
 │       ├── em_comparison/           only after the comparison with EM data (notebooks/em_comparison, qtft-EMcomparison)
 │       ├── manuscript_figures/
 │       │   ├── simulation_data/     only after manuscript_export(): data for the manuscript figures
-│       │   └── Figure_simulation_*/    the manuscript figures (notebooks/em_comparison, qtft-EMcomparison)
+│       │   └── Figure_LAMMPS-Simulation_*/    the manuscript figures (notebooks/em_comparison, qtft-EMcomparison)
 │       └── analysis/                only after the analysis
 │           ├── *.csv, *.json, ensemble_series.npz, summary_table.tex, report.pdf
 │           └── figures/
@@ -552,8 +552,8 @@ trajectory, besides `em_export/`. All replicas must be `done` and pass the check
 | `metadata.json` | source run, snapshot steps and times, `requested_time_s` (`time_s`; null = end of the influx), frame of the coordination, box, `model` (radii, r0, rates, wobble, densities, influx times), meaning of the columns, checks per replica, all parameters, `qtft_commits` (qtft version when the run was built and when it was exported) |
 
 The figures themselves are made by section 4 of `notebooks/em_comparison.ipynb`
-(`qtft_em.manuscript.manuscript_figures`) in `manuscript_figures/Figure_simulation_HEK/`,
-`Figure_simulation_neuron_FIB-SEM/` and `Figure_simulation_neuron_SEM/` (files: `docs/repo_structure.md` of
+(`qtft_em.manuscript.manuscript_figures`) in `manuscript_figures/Figure_LAMMPS-Simulation_HEK-FIB-SEM/`,
+`Figure_LAMMPS-Simulation_Neuron-FIB-SEM/` and `Figure_LAMMPS-Simulation_Neuron-SEM/` (files: `docs/repo_structure.md` of
 qtft-EMcomparison).
 
 ### EM export `em_export/`
